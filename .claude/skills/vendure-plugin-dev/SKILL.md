@@ -5,12 +5,14 @@ description: Step-by-step procedures for building features in this Vendure 3.x B
 
 # Vendure plugin & Dashboard development
 
-This skill is the playbook for changing this Vendure project. `CLAUDE.md` holds the rules;
-this skill holds the **procedures and code templates**. Read the reference file for the part
+This skill is the playbook for changing this Vendure project. `CLAUDE.md` holds the short rules;
+`references/conventions.md` holds the full conventions; the rest of this skill holds the
+**procedures and code templates**. Plugin catalogue and traps: `docs/architecture.md`. Read the reference file for the part
 you are working on — don't work from memory, Vendure's APIs are specific.
 
 | Reference | Read it when |
 |---|---|
+| `references/conventions.md` | **Always.** Lookup order, mental model, server layout, scaffold/migration commands, full coding rules, feature workflow, **Definition of done**, B2B patterns. |
 | `references/version-notes.md` | **Always first.** Version gate table (which APIs exist in our installed 3.7.4, and which were added in 3.6/3.7), Dashboard API changes since 3.5, and the upgrade runbook for the next upgrade. |
 | `references/backend-recipes.md` | Plugins, entities, custom fields, services, GraphQL, permissions, channels, events, job queue, strategies, migrations, tests. |
 | `references/dashboard-recipes.md` | Anything the admin sees: routes/pages, list & detail pages, page blocks, action bar, nav, forms, tables, widgets, data fetching, build & deploy. |
@@ -91,7 +93,7 @@ kebab-case for folders/files.
    This adds `dashboard: './dashboard/index.tsx'` to the plugin and creates the entry file.
    Replace the test page with a list page + detail page (dashboard §2–§3). Restart Vite.
 8. **Test**: e2e spec in `src/plugins/quote/e2e/` (backend §11). Run it.
-9. **Verify** against the Definition of done in `CLAUDE.md` §8, then report to the user:
+9. **Verify** against the Definition of done in `references/conventions.md` §7, then report to the user:
    files changed, migration name, new permissions to assign to roles, manual steps.
 
 If any CLI command prompts for input or fails, stop it and create the files by hand from the
