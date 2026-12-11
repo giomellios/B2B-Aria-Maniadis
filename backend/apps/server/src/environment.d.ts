@@ -16,6 +16,12 @@ declare global {
       DB_USERNAME: string;
       DB_PASSWORD: string;
       DB_SCHEMA: string;
+      /** Dev only: "false" turns off TypeORM synchronize (use with a prod-copy DB). Default on in dev. */
+      DB_SYNCHRONIZE?: string;
+      /** Public URL prefix of production assets, e.g. for R2 */
+      ASSET_URL_PREFIX?: string;
+      /** Dev only: load asset files from this URL (production) instead of local static/assets */
+      DEV_ASSET_URL_PREFIX?: string;
       /** Public URL of the storefront, used in email links (default http://localhost:3001) */
       STOREFRONT_URL?: string;
       /** Sender for outgoing emails, e.g. "ARIA Bags & Hats" <orders@example.gr> */
