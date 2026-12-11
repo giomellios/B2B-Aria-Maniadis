@@ -9,6 +9,8 @@
     "dev": "concurrently -n server,storefront -c blue,magenta \"npm run dev -w server\" \"npm run dev -w storefront\"",
     "dev:server": "npm run dev -w server",
     "dev:storefront": "npm run dev -w storefront",
+    "db:prodlike": "cd .. && bash backend/scripts/prodlike-db.sh",
+    "dev:prodlike": "docker compose -f ../docker-compose.yml --profile prodlike up -d postgres-prodlike && DB_PORT=5433 DB_NAME=aria_prodlike DB_SYNCHRONIZE=false DEV_ASSET_URL_PREFIX=https://b2b-aria-maniadis.onrender.com/assets/ ASSET_URL_PREFIX=https://b2b-aria-maniadis.onrender.com/assets/ npm run dev",
     "build": "npm run build -w server && npm run build -w storefront",
     "build:server": "npm run build -w server",
     "build:storefront": "npm run build -w storefront",
