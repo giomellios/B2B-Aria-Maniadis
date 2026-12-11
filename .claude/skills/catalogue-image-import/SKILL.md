@@ -22,7 +22,8 @@ Work folder convention: `catalogue-images/` in the repo root (images, `_REVIEW.m
 
 ## Workflow
 
-Requirements: `pip install pymupdf pillow rapidocr-onnxruntime`. Paths below assume repo root as cwd.
+Requirements: `pip install pymupdf pillow rapidocr-onnxruntime opencv-python numpy` (opencv/numpy only
+for `clean.py`). Paths below assume repo root as cwd.
 Set `PYTHONIOENCODING=utf-8` for all scripts (Greek file names on Windows).
 
 1. **Extract** (5–10 min for ~150 pages):
@@ -31,6 +32,12 @@ Set `PYTHONIOENCODING=utf-8` for all scripts (Greek file names on Windows).
    → `<code>-<colour>.png` (native resolution, transparent), `_unmatched/`, `_REVIEW.md` (flags by reason).
    Debug overlays: set `CATALOGUE_DEBUG_DIR=<dir>` → page renders with assigned names drawn on. **Look at
    overlays for a sample of pages** (promo/design pages, pages with many flags) before trusting the output.
+1b. **Clean the crops** (optional, when crops contain catalogue clutter):
+   `python …/scripts/clean.py <in_dir> <out_dir>` → cleaned PNG copies + `report.json` (per crop: badges,
+   OCR text removed, share of pixels removed). It removes code badges, prices, colour words, divider lines
+   and fragments of neighbouring products, and keeps the product's own print (e.g. SANTORINI). Originals
+   are not touched. **Look at every crop the script reports as changed** before using the cleaned copies
+   in place of the originals; white/pale products are the risky case.
 2. **Fetch variants** (read-only, public): `python …/scripts/fetch_variants.py catalogue-images/_work/prod_variants.json`
 3. **Match**: `python …/scripts/match.py catalogue-images catalogue-images/_work/prod_variants.json [--exclude-page "K1 p.83"]`
    → `_work/plan.json` + `catalogue-images/_MATCH_REVIEW.html`. Statuses: `confident` (upload), `review`
@@ -61,7 +68,9 @@ Set `PYTHONIOENCODING=utf-8` for all scripts (Greek file names on Windows).
    localStorage under `reportKey`: save it with `browser_evaluate(filename="catalogue-images/_work/backup_….json",
    function="() => JSON.parse(localStorage.getItem('<reportKey>'))")`. Then generate without `--dry-run`
    and run again → `done` per product (129 products took ~5 min).
-   Use `--exclude-codes` for products already done.
+   Use `--exclude-codes` for products already done. For **follow-up batches** on products that already
+   have photos, add `--keep-product-featured`: the product keeps its current main image and the new
+   photos only join its gallery (variants still get their new photo).
 8. **Verify on the storefront**: `https://b2b-aria-maniadis.vercel.app/search?q=<CODE>` (card thumbnail) and
    `/product/<slug>` (gallery). Also check the Shop API returns the new `featuredAsset` per variant.
 
@@ -69,7 +78,8 @@ Set `PYTHONIOENCODING=utf-8` for all scripts (Greek file names on Windows).
 
 Variant: featured + gallery = the new photo (old image unlinked, stays in the asset library).
 Product: featured = the black (`-μαυρο`) photo if present, else the first; gallery = new photos first
-(featured first), previous product images kept after. One colour photo → all decoration variants of that
+(featured first), previous product images kept after (never listed twice). With
+`--keep-product-featured` the product's existing featured image stays featured. One colour photo → all decoration variants of that
 colour (ΣΚΕΤΟ / ΚΕΝΤΗΜΑ / ΣΤΑΜΠΑ / PVC ΣΤΑΜΠΑ). Rollback: re-apply the `backup` ids from the report.
 
 ## Pitfalls already solved (don't rediscover them)
@@ -85,6 +95,9 @@ colour (ΣΚΕΤΟ / ΚΕΝΤΗΜΑ / ΣΤΑΜΠΑ / PVC ΣΤΑΜΠΑ). Rollback
 - One embedded image can hold several products → split at the emptiest column between labels (flagged if touching).
 - Production colour names are abbreviated (`ΚΟΚΚΝ`, `ΑΝΠΟΡΤ`, `Σ ΜΠΛ`, `ΓΑΛΑΖ`…) → `PROD_EXPAND` + prefix match
   in match.py. Unclear cases (e.g. prod `ΜΠΛΕ` vs catalogue `ΣΚΟΥΡΟ ΜΠΛΕ`) are left alone, not guessed.
+- Catalogue wordings that name the **same** colour differently (word order, spelling, English vs Greek:
+  `ΜΠΛΕ ΤΖΙΝ` / `BLUE JEAN` = prod `ΤΖΙΝ BLUE`, `ΤΥΡΚΟΥΑΖ` = `ΤΙΡΚΟΥΑΖ`) go in `CATALOGUE_SYNONYMS` in
+  match.py. Only exact equivalences belong there; "probably the same" is a question for the client.
 - Vendure renames duplicate uploads `name__02.png` → assets are matched by id > min-asset-id + base name.
 - Admin API from the page: `Authorization: Bearer <localStorage vendure-session-token>` +
   `vendure-token: <vendure-selected-channel-token>`. `window` globals vanish on navigation — define helpers per call.

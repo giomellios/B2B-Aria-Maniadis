@@ -27,6 +27,8 @@ ap.add_argument("--all", action="store_true", help="every product in the plan wi
 ap.add_argument("--exclude-codes", default="", help="comma-separated product codes to skip (e.g. already done)")
 ap.add_argument("--status", default="confident", help="comma-separated plan statuses to include")
 ap.add_argument("--dry-run", action="store_true", help="verify only, write nothing")
+ap.add_argument("--keep-product-featured", action="store_true",
+                help="follow-up batches: a product that already has a main image keeps it; new photos only join its gallery")
 ap.add_argument("--chunk", type=int, default=25)
 a = ap.parse_args()
 
@@ -54,7 +56,7 @@ for pid, p in products.items():
     for f in files:
         upload.append(str(pad(images_dir / f, Path(a.upload_dir)).resolve()))
 
-payload = {"minAssetId": a.min_asset_id, "dryRun": a.dry_run,
+payload = {"minAssetId": a.min_asset_id, "dryRun": a.dry_run, "keepFeatured": a.keep_product_featured,
            "products": [{"productId": pid, **p} for pid, p in products.items()]}
 
 JS = r"""async (page) => page.evaluate(async (args) => {
@@ -102,8 +104,8 @@ JS = r"""async (page) => page.evaluate(async (args) => {
       if (args.dryRun) { r.status = 'dry-run ok'; continue; }
       await adm('mutation($input:[UpdateProductVariantInput!]!){ updateProductVariants(input:$input){ id } }', { input });
       const newIds = p.items.map(it => it.asset);
-      const featured = fresh[p.featured];
-      const gallery = [featured, ...newIds.filter(id => id !== featured), ...r.backup.assets.filter(id => !newIds.includes(id))];
+      const featured = (args.keepFeatured && r.backup.featured) || fresh[p.featured];
+      const gallery = [featured, ...newIds.filter(id => id !== featured), ...r.backup.assets.filter(id => id !== featured && !newIds.includes(id))];
       await adm('mutation($input:UpdateProductInput!){ updateProduct(input:$input){ id } }', { input: { id: p.productId, featuredAssetId: featured, assetIds: gallery } });
       r.status = 'done';
     } catch (e) { r.status = 'error: ' + String(e.message || e).slice(0, 300); }

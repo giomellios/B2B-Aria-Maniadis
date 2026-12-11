@@ -29,6 +29,16 @@ NO_COLOUR = {"ΠΡΟΙΟΝ", "ΧΩΡΙΣ", "ΩΣΕΧΕ"}
 # production abbreviations -> words they stand for (prefix-matched against catalogue words)
 PROD_EXPAND = {"Σ": ["ΣΚΟΥΡΟ"], "ΑΝ": ["ΑΝΟΙΚΤΟ"], "ΦΩΣ": ["ΦΩΣΦΟΡΙΖΕ"], "ΚΟΚΚΝ": ["ΚΟΚΚΙΝΟ"],
                "ΑΝΠΟΡΤ": ["ΑΝΟΙΚΤΟ", "ΠΟΡΤ"], "ΣΜΠΕΖ": ["ΣΚΟΥΡΟ", "ΜΠΕΖ"], "ΣΜΠΛ": ["ΣΚΟΥΡΟ", "ΜΠΛ"]}
+# Catalogue colour wordings that name the SAME colour as a production wording (word order, spelling,
+# English vs Greek). Only exact same-colour equivalences belong here; "probably the same" (e.g. ΜΠΛΕ vs
+# ΣΚΟΥΡΟ ΜΠΛΕ) is a question for the client, not a synonym.
+CATALOGUE_SYNONYMS = {
+    ("ΜΠΛΕ", "ΤΖΙΝ"): ["ΤΖΙΝ", "BLUE"],
+    ("BLUE", "JEAN"): ["ΤΖΙΝ", "BLUE"],
+    ("ΤΖΙΝ", "BLUE"): ["ΤΖΙΝ", "BLUE"],
+    ("ΤΥΡΚΟΥΑΖ",): ["ΤΙΡΚΟΥΑΖ"],
+    ("ΜΠΛΕ", "ΣΚΟΥΡΟ"): ["ΣΚΟΥΡΟ", "ΜΠΛΕ"],
+}
 # review flags that do not put the match itself in doubt
 HARMLESS_FLAGS = {"Low resolution in the PDF"}
 
@@ -47,6 +57,7 @@ def colour_matches(prod_colour, cat_words):
     for w in prod_colour.split():
         words += PROD_EXPAND.get(w, [w])
     cat = [w.upper() for w in cat_words]
+    cat = CATALOGUE_SYNONYMS.get(tuple(cat), cat)
     if len(words) != len(cat):
         return False
     return all(c.translate(LAT2GR).startswith(p.translate(LAT2GR)) or c.startswith(p) for p, c in zip(words, cat))
