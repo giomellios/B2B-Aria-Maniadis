@@ -147,4 +147,5 @@ both release notes: <https://github.com/vendurehq/vendure/releases/tag/v3.6.0> a
 2. `npx vendure doctor` (and `npx vendure doctor --profile production` for prod config).
 3. Boot server + worker, click through Dashboard: products with options, assets, orders,
    customers, every custom page/block.
-4. Update `CLAUDE.md` §1 (version) and remove 3.5-only notes; update this file's header.
+4. Update the version in `CLAUDE.md` (Stack) and `docs/architecture.md` (facts + Upgrade
+   history), remove notes for the old version, update this file's header.
