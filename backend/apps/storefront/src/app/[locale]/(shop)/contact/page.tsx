@@ -28,8 +28,8 @@ export default async function ContactPage() {
   const c = t.contact;
 
   return (
-    <main className="pt-header">
-      <section aria-labelledby="contact-title" className="px-4 pt-8 sm:px-5 md:pt-14">
+    <div className="pt-header">
+      <section aria-labelledby="contact-title" className="frame pt-8 md:pt-14">
         <h1
           id="contact-title"
           data-reveal-load
@@ -104,7 +104,7 @@ export default async function ContactPage() {
         </dl>
       </section>
 
-      <section aria-labelledby="write-title" className="mt-36 px-4 sm:px-5 md:mt-52">
+      <section aria-labelledby="write-title" className="frame mt-36 md:mt-52">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-5">
           <div className="lg:col-span-7 lg:pr-12">
             <h2 id="write-title" data-reveal className={sectionHead}>
@@ -135,6 +135,6 @@ export default async function ContactPage() {
           </aside>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

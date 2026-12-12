@@ -34,7 +34,7 @@ export interface ShippingMethod {
   name: string;
   code: string;
   description?: string | null;
-  priceWithTax: number;
+  price: number;
   customFields?: { requiresCarrierDetails?: boolean | null } | null;
 }
 

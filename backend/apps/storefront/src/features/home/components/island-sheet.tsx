@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Link } from "@/lib/i18n/navigation";
 
 export interface SheetRun {
@@ -8,11 +9,13 @@ export interface SheetRun {
   count?: string;
   href: string;
   linkLabel: string;
+  /** A cap from this island's range (public/home); absent when there is none yet. */
+  image?: string;
 }
 
 /**
- * The islands of the 2026 catalogue as one card each: its name, its catalogue pages and how many
- * of its designs are on the store. Each card opens that island in the catalogue.
+ * The islands of the 2026 catalogue as one card each: a cap from its range, its name, its
+ * catalogue pages and how many of its designs are on the store. Each card opens that island.
  */
 export function IslandSheet({ runs, label }: { runs: SheetRun[]; label: string }) {
   return (
@@ -22,27 +25,47 @@ export function IslandSheet({ runs, label }: { runs: SheetRun[]; label: string }
           <Link
             href={run.href}
             aria-label={run.linkLabel}
-            className="group flex h-full min-h-36 flex-col justify-between rounded-xl bg-card p-5 transition-colors duration-200 hover:bg-accent md:min-h-44"
+            className="group flex h-full flex-col overflow-hidden rounded-xl bg-card transition-colors duration-200 hover:bg-accent"
           >
-            <span className="flex items-start justify-between gap-3">
-              <span className="text-xl font-semibold tracking-[-0.01em] md:text-2xl">
-                {run.name}
-              </span>
-              <span
-                aria-hidden
-                className="text-xl text-muted-foreground transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-gold"
-              >
-                →
-              </span>
-            </span>
-            <span className="text-sm tabular-nums text-muted-foreground">
-              {run.pages}
-              {run.count && (
-                <>
-                  <br />
-                  {run.count}
-                </>
+            <span className="relative block aspect-[4/3] bg-white">
+              {run.image ? (
+                <Image
+                  src={run.image}
+                  alt=""
+                  fill
+                  sizes="(min-width: 768px) 25vw, 50vw"
+                  className="object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-105"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="absolute inset-0 grid place-items-center text-5xl font-semibold tracking-[-0.03em] text-muted-foreground/30"
+                >
+                  {run.name}
+                </span>
               )}
+            </span>
+            <span className="flex flex-1 flex-col justify-between gap-3 p-4 md:p-5">
+              <span className="flex items-start justify-between gap-3">
+                <span className="text-xl font-semibold tracking-[-0.01em] md:text-2xl">
+                  {run.name}
+                </span>
+                <span
+                  aria-hidden
+                  className="text-xl text-muted-foreground transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-gold"
+                >
+                  →
+                </span>
+              </span>
+              <span className="text-sm tabular-nums text-muted-foreground">
+                {run.pages}
+                {run.count && (
+                  <>
+                    <br />
+                    {run.count}
+                  </>
+                )}
+              </span>
             </span>
           </Link>
         </li>

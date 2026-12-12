@@ -33,8 +33,8 @@ export default async function AboutPage() {
   ];
 
   return (
-    <main className="pt-header">
-      <section aria-labelledby="about-title" className="px-4 pt-8 sm:px-5 md:pt-14">
+    <div className="pt-header">
+      <section aria-labelledby="about-title" className="frame pt-8 md:pt-14">
         <div className="grid gap-8 md:grid-cols-12 md:gap-5">
           <div className="md:col-span-8">
             <h1
@@ -67,7 +67,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section aria-labelledby="story-title" className="mt-36 px-4 sm:px-5 md:mt-52">
+      <section aria-labelledby="story-title" className="frame mt-36 md:mt-52">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,34fr)_minmax(0,66fr)] lg:gap-0">
           <h2 id="story-title" data-reveal className={sectionHead}>
             {about.storyTitle}
@@ -87,7 +87,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section aria-label={about.customTitle} className="mt-36 px-4 sm:px-5 md:mt-52">
+      <section aria-label={about.customTitle} className="frame mt-36 md:mt-52">
         <div className="grid gap-3 md:grid-cols-2 md:gap-4">
           {offers.map((offer, i) => (
             <article
@@ -105,7 +105,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section aria-labelledby="where-title" className="mt-36 px-4 sm:px-5 md:mt-52">
+      <section aria-labelledby="where-title" className="frame mt-36 md:mt-52">
         <div className="grid gap-8 md:grid-cols-12 md:gap-5">
           <h2 id="where-title" data-reveal className={`${sectionHead} md:col-span-4`}>
             {t.home.about.destinations}
@@ -135,6 +135,6 @@ export default async function AboutPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

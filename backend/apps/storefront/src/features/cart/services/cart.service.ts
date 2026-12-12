@@ -2,6 +2,7 @@ import "server-only";
 import { ForbiddenError, query } from "@/lib/api/client";
 import { GetActiveOrderQuery } from "@/features/cart/services/queries";
 import { getAuthToken } from "@/lib/api/auth-token";
+import { isConnectionError } from "@/lib/queries/cached";
 
 export async function getActiveOrder() {
   const { data } = await query(
@@ -27,7 +28,7 @@ export async function getCartItemCount() {
     if (error instanceof ForbiddenError) {
       return 0;
     }
-    if (error instanceof TypeError && error.message === "fetch failed") {
+    if (isConnectionError(error)) {
       return 0;
     }
     throw error;

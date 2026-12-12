@@ -1,5 +1,6 @@
 // The 2026 printed catalogue, as the home page uses it: the islands it is ordered by, with their
-// printed page numbers. `code` matches the Vendure "destination" facet value code, where one exists.
+// printed page numbers. `code` is the Vendure "destination" facet value code (Greek transliteration:
+// kriti, rodos, kerkyra…); Naxos has no facet value yet, so its card shows no count.
 
 export interface CatalogueRun {
   code: string;
@@ -14,12 +15,12 @@ export function cataloguePageUrl(baseUrl: string, printedPage: number): string {
 }
 
 export const ISLAND_RUNS: CatalogueRun[] = [
-  { code: "greece", name: { en: "Greece", el: "Ελλάδα" }, pages: [15, 19] },
-  { code: "crete", name: { en: "Crete", el: "Κρήτη" }, pages: [20, 29] },
+  { code: "ellada", name: { en: "Greece", el: "Ελλάδα" }, pages: [15, 19] },
+  { code: "kriti", name: { en: "Crete", el: "Κρήτη" }, pages: [20, 29] },
   { code: "santorini", name: { en: "Santorini", el: "Σαντορίνη" }, pages: [30, 46] },
   { code: "mykonos", name: { en: "Mykonos", el: "Μύκονος" }, pages: [47, 59] },
-  { code: "rhodes", name: { en: "Rhodes", el: "Ρόδος" }, pages: [60, 62] },
-  { code: "corfu", name: { en: "Corfu", el: "Κέρκυρα" }, pages: [63, 64] },
+  { code: "rodos", name: { en: "Rhodes", el: "Ρόδος" }, pages: [60, 62] },
+  { code: "kerkyra", name: { en: "Corfu", el: "Κέρκυρα" }, pages: [63, 64] },
   { code: "kos", name: { en: "Kos", el: "Κως" }, pages: [66, 70] },
   { code: "naxos", name: { en: "Naxos", el: "Νάξος" }, pages: [71, 71] },
 ];

@@ -83,10 +83,10 @@ export default function DeliveryStep({ onComplete }: DeliveryStepProps) {
                 </div>
                 <div className="text-right flex-shrink-0">
                   <p className="font-semibold">
-                    {method.priceWithTax === 0 ? (
+                    {method.price === 0 ? (
                       t.common.free
                     ) : (
-                      <Price value={method.priceWithTax} currencyCode={order.currencyCode} />
+                      <Price value={method.price} currencyCode={order.currencyCode} />
                     )}
                   </p>
                 </div>

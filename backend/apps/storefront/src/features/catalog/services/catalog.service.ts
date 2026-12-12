@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { query } from "@/lib/api/client";
+import { isConnectionError } from "@/lib/queries/cached";
 import type { Locale } from "@/lib/i18n/config";
 
 import { readFragment } from "@/lib/api/graphql";
@@ -89,60 +90,67 @@ export async function getRelatedProducts(
   languageCode: Locale,
   token: string | undefined
 ) {
+  try {
+    return await fetchRelatedProducts(collectionSlug, currentProductId, languageCode, token);
+  } catch (error) {
+    if (isConnectionError(error)) {
+      console.warn("Vendure API not reachable — returning empty related products");
+      return { products: [], fallbackImagesBySlug: {} };
+    }
+    throw error;
+  }
+}
+
+/** Cached part: throws when Vendure can't be reached, so a failure is never cached. */
+async function fetchRelatedProducts(
+  collectionSlug: string,
+  currentProductId: string,
+  languageCode: Locale,
+  token: string | undefined
+) {
   "use cache";
   cacheLife("hours");
   cacheTag(`related-products-${collectionSlug}`);
 
-  try {
-    const result = await query(
-      GetCollectionProductsQuery,
-      {
-        slug: collectionSlug,
-        input: {
-          collectionSlug: collectionSlug,
-          take: 13, // Fetch extra to account for filtering out current product
-          skip: 0,
-          groupByProduct: true,
-        },
+  const result = await query(
+    GetCollectionProductsQuery,
+    {
+      slug: collectionSlug,
+      input: {
+        collectionSlug: collectionSlug,
+        take: 13, // Fetch extra to account for filtering out current product
+        skip: 0,
+        groupByProduct: true,
       },
-      { languageCode, token }
-    );
+    },
+    { languageCode, token }
+  );
 
-    const products = result.data.search.items
-      .filter((item) => {
-        const product = readFragment(ProductCardFragment, item);
-        return product.productId !== currentProductId;
-      })
-      .slice(0, 12);
+  const products = result.data.search.items
+    .filter((item) => {
+      const product = readFragment(ProductCardFragment, item);
+      return product.productId !== currentProductId;
+    })
+    .slice(0, 12);
 
-    const missingImageSlugs = products
-      .map((item) => readFragment(ProductCardFragment, item))
-      .filter((product) => {
-        return !product.productAsset?.preview && !product.productVariantAsset?.preview;
-      })
-      .map((product) => product.slug)
-      .filter(Boolean);
+  const missingImageSlugs = products
+    .map((item) => readFragment(ProductCardFragment, item))
+    .filter((product) => {
+      return !product.productAsset?.preview && !product.productVariantAsset?.preview;
+    })
+    .map((product) => product.slug)
+    .filter(Boolean);
 
-    const fallbackImagesBySlugMap = await getProductCardImageFallbacks(
-      missingImageSlugs,
-      token,
-      languageCode
-    );
+  const fallbackImagesBySlugMap = await getProductCardImageFallbacks(
+    missingImageSlugs,
+    token,
+    languageCode
+  );
 
-    return {
-      products,
-      fallbackImagesBySlug: Object.fromEntries(fallbackImagesBySlugMap),
-    };
-  } catch (error) {
-    if (error instanceof TypeError && error.message === "fetch failed") {
-      console.warn("Vendure API not reachable — returning empty related products");
-      return {
-        products: [],
-        fallbackImagesBySlug: {},
-      };
-    }
-    throw error;
-  }
+  return {
+    products,
+    fallbackImagesBySlug: Object.fromEntries(fallbackImagesBySlugMap),
+  };
 }
 
 /** Search results for the /search page, revalidated every minute. */

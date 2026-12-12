@@ -1,8 +1,15 @@
 import { Suspense } from "react";
+import { Button } from "@/design-system";
+import { Link } from "@/lib/i18n/navigation";
 import { getLocale, getT } from "@/lib/i18n/server";
+import { getActiveCustomer } from "@/features/auth/server";
+import { ISLAND_PHOTOS } from "@/features/home/data/photos";
+import { IslandShowcase, type ShowcaseIsland } from "@/features/home/components/island-showcase";
+import { CountUp } from "@/components/shared/count-up";
+import { DIGITAL_CATALOGUE_URL } from "@/lib/config/links";
 import { format } from "@/lib/i18n/dictionaries";
 import { IslandSheet, type SheetRun } from "@/features/home/components/island-sheet";
-import { ISLAND_RUNS, type CatalogueRun } from "@/features/home/data/catalogue";
+import { ISLAND_RUNS, cataloguePageUrl, type CatalogueRun } from "@/features/home/data/catalogue";
 import { getDestinations, type Destination } from "@/features/home/services/home.service";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
@@ -32,6 +39,7 @@ function toSheetRun(
       ? `/search?facets=${encodeURIComponent(destination.filter)}`
       : `/search?q=${encodeURIComponent(run.name.en)}`,
     linkLabel: format(destination ? t.home.hero.seeAll : t.home.hero.searchFor, { name }),
+    image: ISLAND_PHOTOS[run.code],
   };
 }
 
@@ -47,50 +55,114 @@ async function LiveIslandSheet() {
 }
 
 /**
- * First screen: a band of small text (who, what, the range, how to reach us), the title at
- * display size, and the contact sheet of island runs starting directly under it.
+ * The islands with a photo, for the hero's picker. Signed-in customers go to the island's filter
+ * in the store; everyone else to the island's first page in the online catalogue.
+ */
+async function showcaseIslands(locale: Locale, t: Dictionary, signedIn: boolean) {
+  const destinations = signedIn ? await getDestinations(locale, await getAuthToken()) : {};
+  return ISLAND_RUNS.flatMap((run): ShowcaseIsland[] => {
+    const image = ISLAND_PHOTOS[run.code];
+    if (!image) return [];
+    const destination = destinations[run.code];
+    return [
+      {
+        code: run.code,
+        name: run.name[locale],
+        image,
+        href: signedIn
+          ? destination
+            ? `/search?facets=${encodeURIComponent(destination.filter)}`
+            : `/search?q=${encodeURIComponent(run.name.en)}`
+          : cataloguePageUrl(DIGITAL_CATALOGUE_URL, run.pages[0]),
+        external: !signedIn,
+        linkLabel: t.home.hero.showcaseLink,
+      },
+    ];
+  });
+}
+
+/**
+ * First screen: the title, who it is for, the way in (apply / sign in, or straight to the
+ * catalogue once signed in) and ARIA in three numbers, beside the island picker; then the island
+ * cards.
  */
 export async function HomeHero() {
-  const locale = await getLocale();
-  const t = await getT();
+  const [locale, t, customer] = await Promise.all([getLocale(), getT(), getActiveCustomer()]);
   const hero = t.home.hero;
   const runsWithoutCounts = ISLAND_RUNS.map((run) => toSheetRun(run, locale, t, undefined));
+  const islands = await showcaseIslands(locale, t, Boolean(customer));
 
   return (
-    <section aria-labelledby="home-title" className="px-4 pt-8 sm:px-5 md:pt-14">
-      <h1
-        id="home-title"
-        data-reveal-load
-        className="max-w-[17ch] text-[clamp(2.25rem,7.6vw,9rem)] font-bold leading-[0.9] tracking-[-0.03em]"
-      >
-        {hero.title}
-      </h1>
+    <section aria-labelledby="home-title" className="frame pt-8 md:pt-14">
+      <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-7">
+          <h1
+            id="home-title"
+            data-reveal-load
+            className="max-w-[14ch] text-[clamp(2.5rem,6vw,6.5rem)] font-bold leading-[0.92] tracking-[-0.03em]"
+          >
+            {hero.title}
+          </h1>
+          <p
+            data-reveal-load
+            style={{ "--i": 1 } as React.CSSProperties}
+            className="mt-6 max-w-[34ch] text-xl leading-[1.3] md:mt-8 md:text-2xl"
+          >
+            {hero.lead}
+          </p>
+          <div
+            data-reveal-load
+            style={{ "--i": 2 } as React.CSSProperties}
+            className="mt-8 flex flex-wrap gap-3"
+          >
+            {customer ? (
+              <>
+                <Button variant="gold" size="lg" asChild>
+                  <Link href="/search">{hero.browse}</Link>
+                </Button>
+                <Button variant="outline" size="lg" asChild>
+                  <Link href="/account/orders">{hero.myOrders}</Link>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="gold" size="lg" asChild>
+                  <Link href="/register">{hero.apply}</Link>
+                </Button>
+                <Button variant="outline" size="lg" asChild>
+                  <Link href="/sign-in">{hero.signIn}</Link>
+                </Button>
+              </>
+            )}
+          </div>
+          <dl
+            aria-label={hero.statsLabel}
+            data-reveal-load
+            style={{ "--i": 3 } as React.CSSProperties}
+            className="mt-12 grid max-w-xl grid-cols-3 gap-4 md:mt-16"
+          >
+            {hero.stats.map((stat, i) => (
+              <div key={stat.label} className="flex flex-col-reverse justify-end gap-1">
+                <dt className="text-base leading-snug text-muted-foreground">{stat.label}</dt>
+                <dd className="text-[clamp(2rem,3.5vw,3rem)] font-bold leading-none tracking-[-0.03em]">
+                  <CountUp value={stat.value} suffix={stat.suffix} locale={locale} delay={i * 80} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 md:mt-10 md:grid-cols-12">
-        <p
-          data-reveal-load
-          style={{ "--i": 1 } as React.CSSProperties}
-          className="col-span-2 max-w-[34ch] text-2xl leading-[1.25] md:col-span-6"
-        >
-          {hero.lead}
-        </p>
         <div
           data-reveal-load
           style={{ "--i": 2 } as React.CSSProperties}
-          className="col-span-2 sm:col-span-1 md:col-span-3"
+          className="min-w-0 lg:col-span-5"
         >
-          <p className="text-muted-foreground">{hero.rangesLabel}</p>
-          <ul>
-            {hero.ranges.map((range) => (
-              <li key={range}>{range}</li>
-            ))}
-          </ul>
+          <IslandShowcase
+            islands={islands}
+            label={hero.showcaseLabel}
+            chipsLabel={hero.showcaseChips}
+          />
         </div>
-        <div
-          data-reveal-load
-          style={{ "--i": 3 } as React.CSSProperties}
-          className="col-span-2 flex flex-col items-start gap-4 sm:col-span-1 md:col-span-3 md:items-end md:text-right"
-        ></div>
       </div>
 
       <div className="mt-16 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 md:mt-24">

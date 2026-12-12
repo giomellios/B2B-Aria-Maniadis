@@ -1,4 +1,9 @@
+import Image from "next/image";
+import { Suspense } from "react";
+import { Link } from "@/lib/i18n/navigation";
 import { getT } from "@/lib/i18n/server";
+import { getActiveCustomer } from "@/features/auth/server";
+import { RANGE_TILES } from "@/features/home/data/photos";
 import { DIGITAL_CATALOGUE_URL } from "@/lib/config/links";
 import { format } from "@/lib/i18n/dictionaries";
 import { cataloguePageUrl } from "@/features/home/data/catalogue";
@@ -56,13 +61,84 @@ const GROUPS: { key: "hats" | "bags" | "more"; rows: [RowKey, [number, number]][
   },
 ];
 
-/** The whole range as the catalogue's contents page: three columns of two-ended rows. */
+const tileClass =
+  "group flex h-full flex-col overflow-hidden rounded-xl bg-card transition-colors duration-200 hover:bg-accent";
+
+/**
+ * One photo per range. Signed-in customers open the store collection; signed-out visitors open the
+ * printed catalogue at that range (the store's catalogue is members-only).
+ */
+async function RangePhotos({ signedIn }: { signedIn: boolean }) {
+  const t = await getT();
+  const range = t.home.range;
+
+  return (
+    <ul
+      aria-label={range.photosLabel}
+      className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4 md:mt-14 md:gap-4"
+    >
+      {RANGE_TILES.map((tile, i) => {
+        const body = (
+          <>
+            <span className="relative block aspect-square bg-white">
+              <Image
+                src={tile.image}
+                alt=""
+                fill
+                sizes="(min-width: 640px) 25vw, 50vw"
+                className="object-contain p-5 transition-transform duration-500 ease-out group-hover:scale-105"
+              />
+            </span>
+            <span className="flex items-center justify-between gap-3 p-4 text-base">
+              {range.rows[tile.key]}
+              <span
+                aria-hidden
+                className="text-muted-foreground transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-gold"
+              >
+                →
+              </span>
+            </span>
+          </>
+        );
+        return (
+          <li key={tile.key} data-reveal style={{ "--i": i % 4 } as React.CSSProperties}>
+            {signedIn ? (
+              <Link href={`/collection/${tile.slug}`} className={tileClass}>
+                {body}
+              </Link>
+            ) : (
+              <a
+                href={cataloguePageUrl(DIGITAL_CATALOGUE_URL, tile.page)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={format(range.opensAt, { page: tile.page })}
+                className={tileClass}
+              >
+                {body}
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+async function LiveRangePhotos() {
+  const customer = await getActiveCustomer();
+  return <RangePhotos signedIn={Boolean(customer)} />;
+}
+
+/**
+ * The whole range: a photo per range, then the catalogue's contents page as three columns of
+ * two-ended rows.
+ */
 export async function RangeList() {
   const t = await getT();
   const range = t.home.range;
 
   return (
-    <section aria-labelledby="range-title" className="mt-36 px-4 sm:px-5 md:mt-52">
+    <section aria-labelledby="range-title" className="frame mt-36 md:mt-52">
       <h2
         id="range-title"
         data-reveal
@@ -70,7 +146,10 @@ export async function RangeList() {
       >
         {range.title}
       </h2>
-      <div className="mt-10 grid gap-x-12 gap-y-10 md:mt-14 md:grid-cols-2 lg:grid-cols-3">
+      <Suspense fallback={<RangePhotos signedIn={false} />}>
+        <LiveRangePhotos />
+      </Suspense>
+      <div className="mt-14 grid gap-x-12 gap-y-10 md:mt-20 md:grid-cols-2 lg:grid-cols-3">
         {GROUPS.map((group, groupIndex) => (
           <div key={group.key} data-reveal style={{ "--i": groupIndex } as React.CSSProperties}>
             <h3 className="text-base text-muted-foreground">{range[group.key]}</h3>

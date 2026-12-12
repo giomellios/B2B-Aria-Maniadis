@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
   HomeHero,
+  ProductStrip,
   TownMosaic,
   RangeList,
   OrderStepsSection,
@@ -31,18 +32,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Home() {
   return (
-    <main className="pt-header">
+    <div className="pt-header">
       <Suspense>
         <HomeHero />
       </Suspense>
+      <ProductStrip />
       <TownMosaic />
       <RangeList />
-      <OrderStepsSection />
+      <Suspense>
+        <OrderStepsSection />
+      </Suspense>
       <AboutFacts />
       <TradeFaq />
       <Suspense>
         <ApplyStrip />
       </Suspense>
-    </main>
+    </div>
   );
 }

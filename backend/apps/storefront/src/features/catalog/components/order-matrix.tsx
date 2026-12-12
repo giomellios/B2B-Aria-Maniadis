@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -27,8 +28,9 @@ interface Variant {
   id: string;
   sku: string;
   currencyCode: string;
-  priceWithTax: number;
+  price: number;
   stockLevel: string;
+  featuredAsset?: { preview: string } | null;
   facetValues?: FacetValueWithComment[];
   options: Array<{ id: string; group: { code: string } }>;
 }
@@ -48,6 +50,10 @@ export interface OrderMatrixProps {
  * Focusing a cell also selects its options in the URL, so the gallery shows that variant's picture.
  */
 export function OrderMatrix({ rows, columns, variants, productFacetValues }: OrderMatrixProps) {
+  /** The colour's own picture, so a row reads by sight and not only by its stock abbreviation. */
+  const rowImage = (row: Option) =>
+    variants.find((v) => v.featuredAsset?.preview && v.options.some((o) => o.id === row.id))
+      ?.featuredAsset?.preview;
   const t = useT();
   const m = t.product.matrix;
   const router = useRouter();
@@ -67,7 +73,7 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
     );
 
   const currencyCode = variants[0]?.currencyCode;
-  const prices = variants.map((v) => v.priceWithTax);
+  const prices = variants.map((v) => v.price);
   const minPrice = Math.min(...prices);
   const samePrice = prices.every((p) => p === minPrice);
 
@@ -76,7 +82,7 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
   const columnPrice = (col: Option | null): number | undefined => {
     if (samePrice) return minPrice;
     const inColumn = rows.options
-      .map((row) => variantAt(row, col)?.priceWithTax)
+      .map((row) => variantAt(row, col)?.price)
       .filter((p): p is number => p !== undefined);
     return inColumn.length > 0 && inColumn.every((p) => p === inColumn[0])
       ? inColumn[0]
@@ -111,7 +117,7 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
     ({ field }) => field.required && !comments[field.key]?.trim()
   );
   const pieces = chosen.reduce((sum, { qty }) => sum + qty, 0);
-  const total = chosen.reduce((sum, { variant, qty }) => sum + variant.priceWithTax * qty, 0);
+  const total = chosen.reduce((sum, { variant, qty }) => sum + variant.price * qty, 0);
 
   const select = (row: Option, col: Option | null) => {
     const params = new URLSearchParams(searchParams);
@@ -199,7 +205,20 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
             {rows.options.map((row) => (
               <tr key={row.id} className="border-t border-border">
                 <th scope="row" className="py-2 pr-4 text-left font-medium">
-                  {row.name}
+                  <span className="flex items-center gap-3">
+                    {rowImage(row) ? (
+                      <Image
+                        src={rowImage(row)!}
+                        alt=""
+                        width={40}
+                        height={40}
+                        className="size-10 shrink-0 rounded-md bg-white object-contain"
+                      />
+                    ) : (
+                      <span aria-hidden className="size-10 shrink-0 rounded-md bg-white" />
+                    )}
+                    {row.name}
+                  </span>
                 </th>
                 {cols.map((col) => {
                   const variant = variantAt(row, col);
@@ -218,9 +237,9 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
                   const out = variant.stockLevel === "OUT_OF_STOCK";
                   const qty = quantities[variant.id] ?? 0;
                   const ownPrice =
-                    columnPrices.get(col?.id ?? "qty") === variant.priceWithTax
+                    columnPrices.get(col?.id ?? "qty") === variant.price
                       ? undefined
-                      : variant.priceWithTax;
+                      : variant.price;
                   return (
                     <td key={variant.id} className="px-1 py-2 text-right">
                       {out ? (
@@ -300,7 +319,7 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
               <span className="font-semibold">{m.summary(pieces, chosen.length)}</span>
               <span className="text-muted-foreground"> · </span>
               <span title={m.estimate}>
-                ≈ <Price value={total} currencyCode={currencyCode} />
+                ≈ <Price value={total} currencyCode={currencyCode} /> {t.common.exclVat}
               </span>
             </>
           ) : (

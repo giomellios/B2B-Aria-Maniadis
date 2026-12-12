@@ -10,22 +10,32 @@ import { resolveVendureAssetUrl } from "@/lib/utils";
 interface ProductCardProps {
   product: FragmentOf<typeof ProductCardFragment>;
   fallbackImageUrl?: string | null;
+  /** First row of a grid: load eagerly, it is the largest image on screen (LCP). */
+  priority?: boolean;
 }
 
-export function ProductCard({ product: productProp, fallbackImageUrl }: ProductCardProps) {
+export function ProductCard({
+  product: productProp,
+  fallbackImageUrl,
+  priority = false,
+}: ProductCardProps) {
   const product = readFragment(ProductCardFragment, productProp);
+  // The card stands for the whole product code (search groups by product), so show the catalogue
+  // code (A1064), not the SKU or name of whichever variant the search happened to return.
+  const code = product.sku.split("-")[0];
   const productImageUrl = resolveVendureAssetUrl(
     product.productAsset?.preview || product.productVariantAsset?.preview || fallbackImageUrl
   );
 
   return (
     <Link href={`/product/${product.slug}`} className="group block">
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-white">
+      <div className="relative aspect-square overflow-hidden rounded-lg bg-white ring-1 ring-border">
         {productImageUrl ? (
           <Image
             src={productImageUrl}
             alt={product.productName}
             fill
+            priority={priority}
             className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           />
@@ -33,7 +43,7 @@ export function ProductCard({ product: productProp, fallbackImageUrl }: ProductC
           // No photograph yet: the catalogue code, as it is printed in the catalogue.
           <div className="flex h-full w-full flex-col justify-between bg-card p-4 transition-colors duration-300 group-hover:bg-accent">
             <span className="text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-none tracking-[-0.02em]">
-              {product.sku.split("-")[0]}
+              {code}
             </span>
             <span className="text-sm text-muted-foreground">
               <Msg k="common.noImage" />
@@ -48,7 +58,7 @@ export function ProductCard({ product: productProp, fallbackImageUrl }: ProductC
       </div>
       <div className="space-y-1.5 pt-4">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm tabular-nums text-muted-foreground">{product.sku}</p>
+          <p className="text-sm font-medium tabular-nums text-muted-foreground">{code}</p>
           {product.inStock && (
             <span className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
               <span className="size-1.5 rounded-full bg-success" aria-hidden />
@@ -61,25 +71,22 @@ export function ProductCard({ product: productProp, fallbackImageUrl }: ProductC
             {product.productName}
           </span>
         </h3>
-        {product.productVariantName && product.productVariantName !== product.productName ? (
-          <p className="line-clamp-1 text-sm text-muted-foreground">{product.productVariantName}</p>
-        ) : null}
         <Suspense fallback={<div className="h-6 w-24 rounded bg-muted"></div>}>
           <p className="pt-1 text-base font-semibold tabular-nums text-foreground">
-            {product.priceWithTax.__typename === "PriceRange" ? (
-              product.priceWithTax.min !== product.priceWithTax.max ? (
+            {product.price.__typename === "PriceRange" ? (
+              product.price.min !== product.price.max ? (
                 <>
                   {/* Variants cost different amounts: show the lowest as "from €x" */}
                   <span className="font-normal">
                     <Msg k="catalog.from" />{" "}
                   </span>
-                  <Price value={product.priceWithTax.min} currencyCode={product.currencyCode} />
+                  <Price value={product.price.min} currencyCode={product.currencyCode} />
                 </>
               ) : (
-                <Price value={product.priceWithTax.min} currencyCode={product.currencyCode} />
+                <Price value={product.price.min} currencyCode={product.currencyCode} />
               )
-            ) : product.priceWithTax.__typename === "SinglePrice" ? (
-              <Price value={product.priceWithTax.value} currencyCode={product.currencyCode} />
+            ) : product.price.__typename === "SinglePrice" ? (
+              <Price value={product.price.value} currencyCode={product.currencyCode} />
             ) : null}
           </p>
         </Suspense>

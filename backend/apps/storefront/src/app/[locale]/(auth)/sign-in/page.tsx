@@ -1,12 +1,22 @@
 import type { Metadata } from "next";
 import { getT } from "@/lib/i18n/server";
 import { Suspense } from "react";
-import { PhotoPlaceholder } from "@/components/shared/photo-placeholder";
+import { PhotoMosaic } from "@/components/shared/photo-mosaic";
 import { localeRedirect } from "@/lib/i18n/redirect";
 import { LoginForm } from "@/features/auth";
 import { Card, CardContent, CardFooter, Skeleton } from "@/design-system";
 import { getActiveCustomer } from "@/features/auth/server";
 import { isMembersOnlyPath } from "@/lib/config/members-only";
+
+/** The picture panel: product photos from public/home (decorative). */
+const SIGN_IN_PHOTOS = [
+  "/home/island-santorini.webp",
+  "/home/hero-panama.webp",
+  "/home/range-straw.webp",
+  "/home/island-mykonos.webp",
+  "/home/hero-beach.webp",
+  "/home/range-wallets.webp",
+].map((src) => ({ src, alt: "" }));
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -77,14 +87,11 @@ export default async function SignInPage({ searchParams }: PageProps<"/[locale]/
           </Suspense>
         </div>
       </div>
-      <div className="relative hidden lg:col-span-7 lg:block">
-        <PhotoPlaceholder
-          label={t.common.photoPlaceholder}
-          className="h-[calc(100svh-var(--spacing-header)-5rem)] min-h-[32rem] w-full"
-        />
-        <p className="absolute bottom-3 left-3 max-w-sm rounded-lg bg-background p-5 text-base">
-          {t.auth.signIn.photoCaption}
-        </p>
+      <div className="hidden lg:col-span-7 lg:block">
+        <div className="flex h-[calc(100svh-var(--spacing-header)-5rem)] min-h-[32rem] flex-col gap-3">
+          <PhotoMosaic photos={SIGN_IN_PHOTOS} priority className="min-h-0 flex-1" />
+          <p className="rounded-xl bg-card p-5 text-base">{t.auth.signIn.photoCaption}</p>
+        </div>
       </div>
     </div>
   );

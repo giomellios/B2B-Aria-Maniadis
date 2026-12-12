@@ -76,7 +76,7 @@ export async function OrderConfirmation({
                   </div>
                   <div className="text-right w-24">
                     <p className="font-semibold">
-                      <Price value={line.linePriceWithTax} currencyCode={order.currencyCode} />
+                      <Price value={line.linePrice} currencyCode={order.currencyCode} />
                     </p>
                   </div>
                 </div>

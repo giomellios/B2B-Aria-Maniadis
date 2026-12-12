@@ -9,6 +9,7 @@ export {
   EMAIL,
   pagesLabel,
 } from "@/features/home/components/home-hero";
+export { ProductStrip } from "@/features/home/components/product-strip";
 export { TownMosaic } from "@/features/home/components/town-mosaic";
 export { RangeList } from "@/features/home/components/range-list";
 export { OrderStepsSection } from "@/features/home/components/order-steps-section";

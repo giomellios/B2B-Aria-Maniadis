@@ -74,7 +74,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
         <LocaleProvider locale={locale}>
           <MotionProvider>
             <Navbar />
-            {children}
+            {/* One main landmark for every page (screen readers jump straight to the content). */}
+            <main id="main" className="flex flex-1 flex-col">
+              {children}
+            </main>
             {/* The footer reads the request's locale and the collections. */}
             <Suspense fallback={null}>
               <Footer />

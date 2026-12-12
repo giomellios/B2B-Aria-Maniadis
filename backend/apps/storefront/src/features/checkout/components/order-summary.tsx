@@ -26,13 +26,13 @@ export default function OrderSummary() {
             return (
               <div key={line.id} className="flex gap-3">
                 {imagePreview && (
-                  <div className="flex-shrink-0 w-15 h-15">
+                  <div className="h-15 w-15 flex-shrink-0 overflow-hidden rounded bg-white ring-1 ring-border">
                     <Image
                       src={imagePreview}
                       alt={line.productVariant.name}
                       width={60}
                       height={60}
-                      className="rounded object-cover w-full h-full"
+                      className="h-full w-full object-contain p-0.5"
                     />
                   </div>
                 )}
@@ -53,7 +53,7 @@ export default function OrderSummary() {
                   />
                 </div>
                 <div className="text-sm font-medium">
-                  <Price value={line.linePriceWithTax} currencyCode={order.currencyCode} />
+                  <Price value={line.linePrice} currencyCode={order.currencyCode} />
                 </div>
               </div>
             );

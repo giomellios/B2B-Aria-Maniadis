@@ -87,7 +87,7 @@ export const GetProductDetailQuery = graphql(`
           preview
           source
         }
-        priceWithTax
+        price
         stockLevel
         facetValues {
           id
@@ -206,7 +206,7 @@ export const SearchFilterOptionsQuery = graphql(`
     cheapest: search(input: $cheapestInput) {
       items {
         currencyCode
-        priceWithTax {
+        price {
           __typename
           ... on SinglePrice {
             value
@@ -216,7 +216,7 @@ export const SearchFilterOptionsQuery = graphql(`
     }
     priciest: search(input: $priciestInput) {
       items {
-        priceWithTax {
+        price {
           __typename
           ... on SinglePrice {
             value

@@ -1,22 +1,18 @@
 import { Link } from "@/lib/i18n/navigation";
-import { getLocale, getT } from "@/lib/i18n/server";
-import { ISLAND_RUNS } from "@/features/home/data/catalogue";
-import { pagesLabel } from "@/features/home/components/home-hero";
+import { getT } from "@/lib/i18n/server";
 
-/** Side facts beside a wide paragraph, then the destinations as the catalogue indexes them. */
+/** Side facts beside a wide paragraph (the islands are already on the cards at the top). */
 export async function AboutFacts() {
-  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const t = await getT();
   const about = t.home.about;
   const facts = [
     [about.founded, "1965"],
     [about.based, about.basedValue],
     [about.catalogue, about.catalogueValue],
   ];
-  const half = Math.ceil(ISLAND_RUNS.length / 2);
-  const columns = [ISLAND_RUNS.slice(0, half), ISLAND_RUNS.slice(half)];
 
   return (
-    <section aria-labelledby="about-title" className="mt-36 px-4 sm:px-5 md:mt-52">
+    <section aria-labelledby="about-title" className="frame mt-36 md:mt-52">
       <div className="grid gap-10 md:grid-cols-[minmax(0,34fr)_minmax(0,66fr)] md:gap-0">
         <dl className="order-2 grid grid-cols-3 gap-5 md:order-1 md:block md:space-y-6" data-reveal>
           {facts.map(([label, value]) => (
@@ -49,26 +45,6 @@ export async function AboutFacts() {
           >
             {about.more} →
           </Link>
-        </div>
-      </div>
-
-      <div className="mt-24 grid gap-6 md:mt-32 md:grid-cols-[minmax(0,34fr)_minmax(0,66fr)] md:gap-0">
-        <h3 className="text-base" data-reveal>
-          {about.destinations}
-        </h3>
-        <div className="grid gap-x-16 gap-y-0 sm:grid-cols-2 md:max-w-[40rem]" data-reveal>
-          {columns.map((column, i) => (
-            <ul key={i}>
-              {column.map((run) => (
-                <li key={run.code} className="flex justify-between gap-4 py-2 text-base">
-                  <span>{run.name[locale]}</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {pagesLabel(t, run.pages)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ))}
         </div>
       </div>
     </section>

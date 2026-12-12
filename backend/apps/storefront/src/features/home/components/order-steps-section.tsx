@@ -1,12 +1,17 @@
 import { getT } from "@/lib/i18n/server";
+import { getActiveCustomer } from "@/features/auth/server";
 
-/** The ordering story, from application to the shop's shelf, as six steps in order. */
+/**
+ * The ordering story, from application to the shop's shelf, as six steps in order. For visitors
+ * only: a signed-in customer has been through it already.
+ */
 export async function OrderStepsSection() {
-  const t = await getT();
+  const [t, customer] = await Promise.all([getT(), getActiveCustomer()]);
+  if (customer) return null;
   const steps = t.home.steps;
 
   return (
-    <section aria-labelledby="steps-title" className="mt-36 px-4 sm:px-5 md:mt-52">
+    <section aria-labelledby="steps-title" className="frame mt-36 md:mt-52">
       <h2
         id="steps-title"
         data-reveal

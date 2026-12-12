@@ -13,11 +13,16 @@ export const GetActiveOrderQuery = graphql(`
       shippingWithTax
       total
       totalWithTax
+      taxSummary {
+        description
+        taxRate
+        taxTotal
+      }
       currencyCode
       couponCodes
       discounts {
         description
-        amountWithTax
+        amount
       }
       lines {
         id
@@ -42,9 +47,9 @@ export const GetActiveOrderQuery = graphql(`
             }
           }
         }
-        unitPriceWithTax
+        unitPrice
         quantity
-        linePriceWithTax
+        linePrice
       }
     }
   }

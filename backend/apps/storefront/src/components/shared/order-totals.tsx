@@ -3,16 +3,25 @@ import { Msg } from "@/lib/i18n/msg";
 
 export type OrderTotalsData = {
   currencyCode: string;
-  subTotalWithTax: number;
-  shippingWithTax: number;
+  subTotal: number;
+  shipping: number;
   totalWithTax: number;
+  taxSummary?: ReadonlyArray<{
+    description: string;
+    taxRate: number;
+    taxTotal: number;
+  }> | null;
   discounts?: ReadonlyArray<{
     description: string;
-    amountWithTax: number;
+    amount: number;
   }> | null;
 };
 
-/** Subtotal, discount and shipping rows shared by the cart and checkout summaries. */
+/**
+ * Subtotal, discount, shipping and VAT rows shared by the cart, checkout and order pages.
+ * Wholesale prices are shown without VAT; VAT is added here, one row per rate, and the grand total
+ * (OrderGrandTotal) includes it. Rows add up: subtotal + shipping + VAT = total.
+ */
 export function OrderTotalsBreakdown({
   order,
   shippingFallback,
@@ -23,36 +32,57 @@ export function OrderTotalsBreakdown({
   shippingFallback: string;
   className?: string;
 }) {
+  const vatRows = (order.taxSummary ?? []).reduce<{ rate: number; total: number }[]>(
+    (rows, { taxRate, taxTotal }) => {
+      const row = rows.find((r) => r.rate === taxRate);
+      if (row) row.total += taxTotal;
+      else rows.push({ rate: taxRate, total: taxTotal });
+      return rows;
+    },
+    []
+  );
+  if (vatRows.length === 0) vatRows.push({ rate: 0, total: 0 });
+
   return (
     <div className={className}>
       <div className="flex justify-between text-sm">
         <span className="text-muted-foreground">
-          <Msg k="common.subtotal" />
+          <Msg k="common.subtotalNet" />
         </span>
         <span>
-          <Price value={order.subTotalWithTax} currencyCode={order.currencyCode} />
+          <Price value={order.subTotal} currencyCode={order.currencyCode} />
         </span>
       </div>
       {order.discounts?.map((discount, index) => (
         <div key={index} className="flex justify-between text-sm text-success">
           <span>{discount.description}</span>
           <span>
-            <Price value={discount.amountWithTax} currencyCode={order.currencyCode} />
+            <Price value={discount.amount} currencyCode={order.currencyCode} />
           </span>
         </div>
       ))}
       <div className="flex justify-between text-sm">
         <span className="text-muted-foreground">
-          <Msg k="common.shipping" />
+          <Msg k="common.shippingNet" />
         </span>
         <span>
-          {order.shippingWithTax > 0 ? (
-            <Price value={order.shippingWithTax} currencyCode={order.currencyCode} />
+          {order.shipping > 0 ? (
+            <Price value={order.shipping} currencyCode={order.currencyCode} />
           ) : (
             shippingFallback
           )}
         </span>
       </div>
+      {vatRows.map((row) => (
+        <div key={row.rate} className="flex justify-between text-sm">
+          <span className="text-muted-foreground">
+            <Msg k="common.vat" /> {row.rate}%
+          </span>
+          <span>
+            <Price value={row.total} currencyCode={order.currencyCode} />
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -61,7 +91,7 @@ export function OrderGrandTotal({ order }: { order: OrderTotalsData }) {
   return (
     <div className="flex justify-between font-semibold text-lg">
       <span>
-        <Msg k="common.total" />
+        <Msg k="common.totalWithVat" />
       </span>
       <span>
         <Price value={order.totalWithTax} currencyCode={order.currencyCode} />

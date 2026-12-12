@@ -59,6 +59,8 @@
   --radius-xl: 0.75rem;
   --radius-2xl: 1rem;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  /* On-screen changes (one photo replacing another) */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /*
@@ -82,7 +84,7 @@
   --muted-foreground: #5c5750;
   --accent: #e0dcd5;
   --accent-foreground: #14110e;
-  --gold: #8a6a25;
+  --gold: #856622;
   --field: #ffffff;
   --field-hover: #fbfaf8;
   --gold-foreground: #ffffff;
@@ -90,10 +92,10 @@
   --success: #2f7a4a;
   --border: #d9d5ce;
   --input: #cbc6be;
-  --ring: #8a6a25;
+  --ring: #856622;
   --chart-1: #14110e;
   --chart-2: #5c5750;
-  --chart-3: #8a6a25;
+  --chart-3: #856622;
   --chart-4: #b5b0a8;
   --chart-5: #d9d5ce;
   --sidebar: #e9e6e1;
@@ -103,7 +105,7 @@
   --sidebar-accent: #e0dcd5;
   --sidebar-accent-foreground: #14110e;
   --sidebar-border: #d9d5ce;
-  --sidebar-ring: #8a6a25;
+  --sidebar-ring: #856622;
 }
 
 @layer base {
@@ -128,9 +130,14 @@
 }
 
 @layer components {
-  /* The one page frame (every screen): the header's width and margins, used by every app screen. */
+  /* The one page frame, used by the header, footer and every section of every page, so all
+     edges line up. Centered; the side margin grows with the screen (16px on phones, 64px on
+     wide screens) and the content stops widening at 1920px. */
   .frame {
-    @apply mx-auto w-full max-w-[100rem] px-4 sm:px-5;
+    width: 100%;
+    max-width: 120rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3.5vw, 4rem);
   }
 
   /* Small sentence-case label (form groups, table captions in app screens) */
@@ -185,6 +192,121 @@
 }
 html[data-locale-switch] [data-reveal-load] {
   animation: none !important;
+}
+
+/*
+ * Island showcase (home hero, features/home/components/island-showcase.tsx): the photos and names
+ * are stacked and crossfade; the bar under the active chip fills in 4s and, when it ends, the
+ * next island shows. Reduced motion: no zoom and no bar, so it never moves on by itself.
+ */
+.showcase-stack {
+  display: grid;
+}
+.showcase-stack > * {
+  grid-area: 1 / 1;
+}
+.showcase-slide {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 500ms var(--ease-in-out),
+    transform 500ms var(--ease-in-out);
+}
+.showcase-slide[data-active] {
+  opacity: 1;
+  transform: none;
+}
+@keyframes showcase-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.showcase-progress {
+  transform-origin: left;
+  animation: showcase-progress 4s linear forwards;
+}
+/* Phones: one row to swipe; wider screens: wrap */
+.showcase-chips {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+@media (min-width: 40rem) {
+  .showcase-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+.showcase-chip {
+  transition:
+    transform 140ms var(--ease-out-quint),
+    color 150ms ease;
+}
+.showcase-chip:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase-slide {
+    transform: none;
+  }
+  .showcase-progress {
+    display: none;
+  }
+}
+
+/*
+ * Product strip (home, features/home/components/product-strip.tsx): the track holds the photos
+ * twice and slides left by half its width, then starts again: a seamless loop at constant speed,
+ * so linear. Stops while hovered. Touch screens and reduced motion: no movement, swipe instead.
+ */
+.product-strip {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+.product-strip-track {
+  display: flex;
+  gap: 0.75rem;
+  width: max-content;
+  animation: product-strip 80s linear infinite;
+}
+.product-strip:hover .product-strip-track {
+  animation-play-state: paused;
+}
+@keyframes product-strip {
+  to {
+    transform: translateX(calc(-50% - 0.375rem));
+  }
+}
+.strip-tile {
+  position: relative;
+  flex: none;
+  width: clamp(10rem, 16vw, 15rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: #fff;
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .product-strip {
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    mask-image: none;
+    /* Same margin as .frame; scroll-padding so snapping keeps it */
+    padding-inline: clamp(1rem, 3.5vw, 4rem);
+    scroll-padding-inline: clamp(1rem, 3.5vw, 4rem);
+  }
+  .product-strip-track {
+    animation: none;
+  }
+  .product-strip-track > [aria-hidden="true"] {
+    display: none;
+  }
+  .strip-tile {
+    scroll-snap-align: start;
+  }
 }
 
 @keyframes badge-pop {

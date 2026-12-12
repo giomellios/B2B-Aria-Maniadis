@@ -19,7 +19,7 @@ export default async function AccountLayout({ children }: LayoutProps<"/[locale]
             <AccountNav />
           </Suspense>
         </aside>
-        <main className="min-w-0 flex-1">{children}</main>
+        <div className="min-w-0 flex-1">{children}</div>
       </div>
     </div>
   );

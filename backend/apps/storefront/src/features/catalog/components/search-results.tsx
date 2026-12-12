@@ -30,8 +30,8 @@ export async function SearchResults({ searchParams }: SearchResultsProps) {
         <p className="-mt-4 text-base text-muted-foreground">{(await getT()).catalog.browseHint}</p>
       ) : null}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr] lg:gap-10">
-        {/* Filters Sidebar */}
-        <aside className="lg:sticky lg:top-sticky lg:max-h-[calc(100vh-var(--spacing-sticky)-1rem)] lg:self-start lg:overflow-y-auto lg:pr-2">
+        {/* Filters sidebar: scrolls with the page (no scroll box of its own inside the page). */}
+        <aside className="lg:self-start">
           <Suspense
             fallback={<div className="h-64 animate-pulse rounded-md bg-foreground/[0.04]" />}
           >
