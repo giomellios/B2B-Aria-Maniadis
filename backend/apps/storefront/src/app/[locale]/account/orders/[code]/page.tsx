@@ -23,6 +23,7 @@ import { OrderStatusBadge, OrderTracking } from "@/features/account";
 import { formatDate } from "@/lib/utils";
 import { Link } from "@/lib/i18n/navigation";
 import { getOrderLineImagePreview } from "@/lib/utils";
+import { OrderGrandTotal, OrderTotalsBreakdown } from "@/components/shared/order-totals";
 
 type OrderDetailPageProps = PageProps<"/[locale]/account/orders/[code]">;
 
@@ -113,11 +114,11 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
                       </div>
                       <div className="text-right">
                         <p className="font-medium">
-                          <Price value={line.linePriceWithTax} currencyCode={order.currencyCode} />
+                          <Price value={line.linePrice} currencyCode={order.currencyCode} />
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {dict.common.qty}: {line.quantity} ×{" "}
-                          <Price value={line.unitPriceWithTax} currencyCode={order.currencyCode} />
+                          <Price value={line.unitPrice} currencyCode={order.currencyCode} />
                         </p>
                       </div>
                     </div>
@@ -133,40 +134,9 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
               <CardTitle>{t.summary}</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">{dict.common.subtotal}</span>
-                  <span>
-                    <Price value={order.subTotalWithTax} currencyCode={order.currencyCode} />
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">{dict.common.shipping}</span>
-                  <span>
-                    <Price value={order.shippingWithTax} currencyCode={order.currencyCode} />
-                  </span>
-                </div>
-                {order.discounts.length > 0 && (
-                  <>
-                    {order.discounts.map((discount, idx) => (
-                      <div key={idx} className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">{discount.description}</span>
-                        <span className="text-success">
-                          -
-                          <Price value={discount.amountWithTax} currencyCode={order.currencyCode} />
-                        </span>
-                      </div>
-                    ))}
-                  </>
-                )}
-                <Separator className="my-2" />
-                <div className="flex justify-between font-semibold text-lg">
-                  <span>{dict.common.total}</span>
-                  <span>
-                    <Price value={order.totalWithTax} currencyCode={order.currencyCode} />
-                  </span>
-                </div>
-              </div>
+              <OrderTotalsBreakdown order={order} shippingFallback="—" />
+              <Separator className="my-3" />
+              <OrderGrandTotal order={order} />
             </CardContent>
           </Card>
         </div>
@@ -270,7 +240,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
                       <p className="text-muted-foreground">{line.shippingMethod.description}</p>
                     )}
                     <p className="font-medium">
-                      <Price value={line.priceWithTax} currencyCode={order.currencyCode} />
+                      <Price value={line.price} currencyCode={order.currencyCode} />
                     </p>
                   </div>
                 ))}

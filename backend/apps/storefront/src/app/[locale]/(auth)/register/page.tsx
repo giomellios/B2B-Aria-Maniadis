@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
 import { getT } from "@/lib/i18n/server";
 import { Suspense } from "react";
-import { PhotoPlaceholder } from "@/components/shared/photo-placeholder";
+import { PhotoMosaic } from "@/components/shared/photo-mosaic";
 import { localeRedirect } from "@/lib/i18n/redirect";
 import { RegistrationForm } from "@/features/auth";
 import { Card, CardContent, CardFooter, Skeleton } from "@/design-system";
 import { getActiveCustomer } from "@/features/auth/server";
+
+/** The picture panel: product photos from public/home (decorative). */
+const REGISTER_PHOTOS = [
+  "/home/island-kriti.webp",
+  "/home/hero-women.webp",
+  "/home/range-canvas.webp",
+  "/home/range-caps.webp",
+].map((src) => ({ src, alt: "" }));
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -91,10 +99,9 @@ export default async function RegisterPage({ searchParams }: PageProps<"/[locale
 
       <aside className="lg:col-span-5">
         <div className="space-y-2 lg:sticky lg:top-sticky">
-          <PhotoPlaceholder
-            label={t.common.photoPlaceholder}
-            className="hidden aspect-[4/3] w-full lg:flex"
-          />
+          <div className="hidden lg:block">
+            <PhotoMosaic photos={REGISTER_PHOTOS} className="aspect-[4/3] w-full" />
+          </div>
           <div className="rounded-xl bg-card p-5 sm:p-6">
             <h2 className="text-base font-semibold">{r.nextTitle}</h2>
             <ol className="mt-4 space-y-4">

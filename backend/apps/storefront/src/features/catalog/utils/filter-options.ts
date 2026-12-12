@@ -51,7 +51,7 @@ export function toFilterOptions(data: FilterOptionsData, locale: Locale): Filter
   const cheapest = data.cheapest.items[0];
   const priciest = data.priciest.items[0];
   const priceOf = (item: typeof cheapest | typeof priciest | undefined) =>
-    item?.priceWithTax.__typename === "SinglePrice" ? item.priceWithTax.value : undefined;
+    item?.price.__typename === "SinglePrice" ? item.price.value : undefined;
   const min = priceOf(cheapest);
   const max = priceOf(priciest);
   const priceBounds =

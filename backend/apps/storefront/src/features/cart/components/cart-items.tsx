@@ -16,8 +16,8 @@ type ActiveOrder = {
     id: string;
     quantity: number;
     customFields?: { comment?: string | null } | null;
-    unitPriceWithTax: number;
-    linePriceWithTax: number;
+    unitPrice: number;
+    linePrice: number;
     productVariant: {
       id: string;
       name: string;
@@ -70,7 +70,7 @@ export async function CartItems({ activeOrder }: { activeOrder: ActiveOrder | nu
             >
               <Link
                 href={href}
-                className="block size-14 overflow-hidden rounded-md bg-white sm:size-16"
+                className="block size-14 overflow-hidden rounded-md bg-white ring-1 ring-border sm:size-16"
               >
                 {imagePreview ? (
                   <Image
@@ -78,7 +78,7 @@ export async function CartItems({ activeOrder }: { activeOrder: ActiveOrder | nu
                     alt={line.productVariant.name}
                     width={64}
                     height={64}
-                    className="size-full object-cover"
+                    className="size-full object-contain p-1"
                   />
                 ) : (
                   <span className="flex size-full items-center justify-center bg-card text-sm font-semibold">
@@ -96,7 +96,7 @@ export async function CartItems({ activeOrder }: { activeOrder: ActiveOrder | nu
                 </Link>
                 <p className="truncate text-sm tabular-nums text-muted-foreground">
                   {line.productVariant.sku} ·{" "}
-                  <Price value={line.unitPriceWithTax} currencyCode={activeOrder.currencyCode} />{" "}
+                  <Price value={line.unitPrice} currencyCode={activeOrder.currencyCode} />{" "}
                   {t.common.each}
                 </p>
                 <LineComment
@@ -162,7 +162,7 @@ export async function CartItems({ activeOrder }: { activeOrder: ActiveOrder | nu
               </div>
 
               <p className="row-start-1 col-start-3 text-right text-base font-semibold tabular-nums sm:col-start-auto sm:row-start-auto sm:min-w-24">
-                <Price value={line.linePriceWithTax} currencyCode={activeOrder.currencyCode} />
+                <Price value={line.linePrice} currencyCode={activeOrder.currencyCode} />
               </p>
             </li>
           );

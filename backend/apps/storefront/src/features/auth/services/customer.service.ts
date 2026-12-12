@@ -6,6 +6,7 @@ import { graphql, readFragment } from "@/lib/api/graphql";
 import { ActiveCustomerFragment } from "@/features/auth/services/fragments";
 import { getAuthToken } from "@/lib/api/auth-token";
 import { localeRedirect } from "@/lib/i18n/redirect";
+import { isConnectionError } from "@/lib/queries/cached";
 
 const GetActiveCustomerCustomFieldsQuery = graphql(`
   query GetActiveCustomerCustomFields {
@@ -23,12 +24,24 @@ type CustomerCustomFields = {
   company: string;
 };
 
+/**
+ * The signed-in customer, or null. Null too while Vendure can't be reached (e.g. Render waking up),
+ * so the page shell (header, home) still renders instead of the whole page failing.
+ */
 export const getActiveCustomer = cache(async () => {
   const token = await getAuthToken();
-  const result = await query(GetActiveCustomerQuery, undefined, {
-    token,
-  });
-  return readFragment(ActiveCustomerFragment, result.data.activeCustomer);
+  try {
+    const result = await query(GetActiveCustomerQuery, undefined, {
+      token,
+    });
+    return readFragment(ActiveCustomerFragment, result.data.activeCustomer);
+  } catch (error) {
+    if (isConnectionError(error)) {
+      console.warn("Vendure API not reachable — treating visitor as signed out");
+      return null;
+    }
+    throw error;
+  }
 });
 
 /**

@@ -69,7 +69,7 @@ export const SetOrderShippingMethodMutation = graphql(`
             name
             description
           }
-          priceWithTax
+          price
         }
       }
       ... on ErrorResult {

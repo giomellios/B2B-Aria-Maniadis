@@ -16,7 +16,7 @@ export interface SearchInputParams {
   sort: { name?: "ASC" | "DESC"; price?: "ASC" | "DESC" };
   facetValueFilters?: Array<{ and: string } | { or: string[] }>;
   inStock?: boolean;
-  priceRangeWithTax?: PriceRange;
+  priceRange?: PriceRange;
 }
 
 interface BuildSearchInputOptions {
@@ -110,7 +110,7 @@ export function buildSearchInput({
     ...(!collectionSlug &&
       filters.categories.length > 0 && { collectionSlugs: filters.categories }),
     ...(filters.facetValueFilters.length > 0 && { facetValueFilters: filters.facetValueFilters }),
-    ...(filters.price && { priceRangeWithTax: filters.price }),
+    ...(filters.price && { priceRange: filters.price }),
   };
 }
 

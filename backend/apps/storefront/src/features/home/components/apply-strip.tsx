@@ -16,7 +16,7 @@ export async function ApplyStrip() {
       aria-labelledby="apply-title"
       className="mt-36 overflow-hidden bg-foreground pt-16 pb-16 md:pt-24 text-background md:mt-52 md:pb-24"
     >
-      <div className="px-4 sm:px-5">
+      <div className="frame">
         <h2
           id="apply-title"
           data-reveal

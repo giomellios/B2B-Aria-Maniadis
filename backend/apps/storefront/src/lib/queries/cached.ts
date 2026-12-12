@@ -12,8 +12,11 @@ import {
 /**
  * Check if an error is a connection error (API server not reachable)
  */
-function isConnectionError(error: unknown): boolean {
-  if (error instanceof TypeError && error.message === "fetch failed") return true;
+export function isConnectionError(error: unknown): boolean {
+  // Errors thrown inside a "use cache" function reach the caller rebuilt as a plain Error that
+  // keeps only name and message, so match on those rather than `instanceof TypeError`.
+  if (error instanceof Error && error.name === "TypeError" && error.message === "fetch failed")
+    return true;
   if (
     error instanceof Error &&
     "code" in error &&
@@ -30,12 +33,8 @@ function isConnectionError(error: unknown): boolean {
  * Channel configuration rarely changes, so we cache it for 1 hour.
  */
 export async function getActiveChannelCached(languageCode: Locale) {
-  "use cache";
-  cacheLife("hours");
-
   try {
-    const result = await query(GetActiveChannelQuery, undefined, { languageCode });
-    return result.data.activeChannel;
+    return await fetchActiveChannel(languageCode);
   } catch (error) {
     if (isConnectionError(error)) {
       console.warn("Vendure API not reachable — returning null for active channel");
@@ -45,18 +44,26 @@ export async function getActiveChannelCached(languageCode: Locale) {
   }
 }
 
+/*
+ * The "use cache" functions below throw when Vendure can't be reached, and the exported wrappers
+ * turn that into a fallback. A thrown error is never cached, so a cold start on Render only
+ * empties the page it hits instead of being stored for hours.
+ */
+
+async function fetchActiveChannel(languageCode: Locale) {
+  "use cache";
+  cacheLife("hours");
+  const result = await query(GetActiveChannelQuery, undefined, { languageCode });
+  return result.data.activeChannel;
+}
+
 /**
  * Get available countries with caching enabled.
  * Countries list never changes, so we cache it with max duration.
  */
 export async function getAvailableCountriesCached(languageCode: Locale) {
-  "use cache";
-  cacheLife("max");
-  cacheTag("countries");
-
   try {
-    const result = await query(GetAvailableCountriesQuery, undefined, { languageCode });
-    return result.data.availableCountries || [];
+    return await fetchAvailableCountries(languageCode);
   } catch (error) {
     if (isConnectionError(error)) {
       console.warn("Vendure API not reachable — returning empty countries list");
@@ -64,6 +71,17 @@ export async function getAvailableCountriesCached(languageCode: Locale) {
     }
     throw error;
   }
+}
+
+async function fetchAvailableCountries(languageCode: Locale) {
+  "use cache";
+  cacheLife("max");
+  cacheTag("countries");
+  const result = await query(GetAvailableCountriesQuery, undefined, { languageCode });
+  const countries = result.data.availableCountries || [];
+  // An empty list means something is wrong upstream: don't keep it for "max".
+  if (countries.length === 0) throw new Error("No countries returned by Vendure");
+  return countries;
 }
 
 /**
@@ -109,30 +127,9 @@ export async function getCategoryTree(
   languageCode: Locale,
   token: string | undefined
 ): Promise<Category[]> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("collections");
-
   if (!token) return [];
   try {
-    const { data } = await query(GetCategoryTreeQuery, undefined, { languageCode, token });
-    type Node = {
-      id: string;
-      name: string;
-      slug: string;
-      position: number;
-      children?: Node[] | null;
-    };
-    const toCategories = (nodes: Node[] | null | undefined): Category[] =>
-      [...(nodes ?? [])]
-        .sort((a, b) => a.position - b.position)
-        .map((node) => ({
-          id: node.id,
-          name: node.name,
-          slug: node.slug,
-          children: toCategories(node.children),
-        }));
-    return toCategories(data.collections.items);
+    return await fetchCategoryTree(languageCode, token);
   } catch (error) {
     if (error instanceof ForbiddenError) return [];
     if (isConnectionError(error)) {
@@ -141,4 +138,29 @@ export async function getCategoryTree(
     }
     throw error;
   }
+}
+
+async function fetchCategoryTree(languageCode: Locale, token: string): Promise<Category[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("collections");
+
+  const { data } = await query(GetCategoryTreeQuery, undefined, { languageCode, token });
+  type Node = {
+    id: string;
+    name: string;
+    slug: string;
+    position: number;
+    children?: Node[] | null;
+  };
+  const toCategories = (nodes: Node[] | null | undefined): Category[] =>
+    [...(nodes ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((node) => ({
+        id: node.id,
+        name: node.name,
+        slug: node.slug,
+        children: toCategories(node.children),
+      }));
+  return toCategories(data.collections.items);
 }

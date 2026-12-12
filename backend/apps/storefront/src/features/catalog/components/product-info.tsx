@@ -27,7 +27,7 @@ interface ProductInfoProps {
       name: string;
       sku: string;
       currencyCode: string;
-      priceWithTax: number;
+      price: number;
       stockLevel: string;
       facetValues?: FacetValueWithComment[];
       options: Array<{
@@ -234,10 +234,10 @@ export function ProductInfo({ product, searchParams, layout = "stack" }: Product
       <div className="space-y-8">
         {selectedVariant && (
           <p className="text-2xl font-semibold tabular-nums">
-            <Price
-              value={selectedVariant.priceWithTax}
-              currencyCode={selectedVariant.currencyCode}
-            />
+            <Price value={selectedVariant.price} currencyCode={selectedVariant.currencyCode} />
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              {t.common.exclVat}
+            </span>
           </p>
         )}
         {/* Option Groups */}

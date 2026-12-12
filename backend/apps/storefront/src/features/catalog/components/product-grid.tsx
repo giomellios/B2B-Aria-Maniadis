@@ -77,11 +77,12 @@ export async function ProductGrid({ productDataPromise, searchParams }: ProductG
           view.grid === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
         )}
       >
-        {productsWithData.map(({ item, data }) => (
+        {productsWithData.map(({ item, data }, index) => (
           <div key={data.productId}>
             <ProductCard
               product={item}
               fallbackImageUrl={fallbackImagesBySlug.get(data.slug) ?? null}
+              priority={index < 4}
             />
           </div>
         ))}

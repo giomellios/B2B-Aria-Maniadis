@@ -73,7 +73,7 @@ export const ApplyPromotionCodeMutation = graphql(`
         couponCodes
         discounts {
           description
-          amountWithTax
+          amount
         }
       }
       ... on ErrorResult {
@@ -93,7 +93,7 @@ export const RemovePromotionCodeMutation = graphql(`
       couponCodes
       discounts {
         description
-        amountWithTax
+        amount
       }
     }
   }

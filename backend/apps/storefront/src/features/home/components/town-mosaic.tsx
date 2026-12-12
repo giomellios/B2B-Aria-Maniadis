@@ -14,7 +14,7 @@ export async function TownMosaic() {
   const facts = [town.name, town.stands, town.registered];
 
   return (
-    <section aria-labelledby="town-title" className="mt-36 px-4 sm:px-5 md:mt-52">
+    <section aria-labelledby="town-title" className="frame mt-36 md:mt-52">
       <div className="grid gap-8 lg:grid-cols-12 lg:gap-5">
         <h2 id="town-title" data-reveal className={`${sectionHead} lg:col-span-4`}>
           {town.title}

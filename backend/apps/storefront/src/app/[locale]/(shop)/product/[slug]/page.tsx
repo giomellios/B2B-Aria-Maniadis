@@ -157,11 +157,12 @@ export default async function ProductDetailPage({
         </ResetOnRevisit>
       </div>
 
-      <TradeFaq compact />
-
+      {/* More from the same range first: it keeps the buyer shopping; the terms are reference. */}
       {primaryCollection && (
         <RelatedProducts collectionSlug={primaryCollection.slug} currentProductId={product.id} />
       )}
+
+      <TradeFaq compact />
     </>
   );
 }

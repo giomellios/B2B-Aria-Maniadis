@@ -13,6 +13,11 @@ export const GetActiveOrderForCheckoutQuery = graphql(`
       shippingWithTax
       total
       totalWithTax
+      taxSummary {
+        description
+        taxRate
+        taxTotal
+      }
       currencyCode
       couponCodes
       customFields {
@@ -56,11 +61,11 @@ export const GetActiveOrderForCheckoutQuery = graphql(`
           name
           description
         }
-        priceWithTax
+        price
       }
       discounts {
         description
-        amountWithTax
+        amount
       }
       lines {
         id
@@ -85,9 +90,9 @@ export const GetActiveOrderForCheckoutQuery = graphql(`
             }
           }
         }
-        unitPriceWithTax
+        unitPrice
         quantity
-        linePriceWithTax
+        linePrice
       }
     }
   }
@@ -110,7 +115,7 @@ export const GetEligibleShippingMethodsQuery = graphql(`
       name
       code
       description
-      priceWithTax
+      price
       customFields {
         requiresCarrierDetails
       }
@@ -165,7 +170,7 @@ export const GetOrderByCodeQuery = graphql(`
           }
         }
         quantity
-        linePriceWithTax
+        linePrice
       }
       shippingAddress {
         fullName

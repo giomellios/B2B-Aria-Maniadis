@@ -14,7 +14,7 @@ import { getCategoryTree } from "@/lib/queries/cached";
 import { getAuthToken } from "@/lib/api/auth-token";
 
 const linkClass =
-  "inline-flex h-10 items-center rounded-md px-3 text-base text-muted-foreground transition-colors duration-200 hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-gold aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8";
+  "inline-flex h-10 items-center whitespace-nowrap rounded-md px-2.5 text-base 2xl:px-3 text-muted-foreground transition-colors duration-200 hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-gold aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8";
 
 /**
  * One calm bar: the crest and name on the left, the shop's few destinations in the middle, and on
@@ -25,7 +25,7 @@ export async function Navbar() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 h-header bg-background">
-      <div className="mx-auto grid h-full max-w-[100rem] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-5 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="frame grid h-full grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
         <Link href="/" className="group flex w-fit items-center gap-3" aria-label={t.nav.homeAria}>
           <Image
             src="/logo.png"
@@ -37,7 +37,7 @@ export async function Navbar() {
           />
           <span className="hidden text-base font-semibold leading-none tracking-[-0.01em] sm:block">
             ARIA
-            <span className="ml-2 text-sm font-normal tracking-normal text-muted-foreground">
+            <span className="ml-2 hidden text-sm font-normal tracking-normal text-muted-foreground 2xl:inline">
               E. Maniadis
             </span>
           </span>
@@ -48,12 +48,12 @@ export async function Navbar() {
         </Suspense>
 
         <div className="flex items-center justify-end gap-1 sm:gap-2">
-          <div className="hidden xl:block">
+          <div className="hidden 2xl:block">
             <Suspense fallback={<div className="h-10 w-64 rounded-md bg-field" />}>
               <SearchDialog trigger="field" />
             </Suspense>
           </div>
-          <div className="xl:hidden">
+          <div className="2xl:hidden">
             <Suspense fallback={<div className="size-10" />}>
               <SearchDialog />
             </Suspense>
@@ -77,17 +77,14 @@ export async function Navbar() {
 }
 
 /**
- * Top right: Sign in / Sign up while signed out; once signed in, Orders and the profile menu
- * (hover "Profile" for Information and Sign out) take their place.
+ * Top right: Sign in / Sign up while signed out; once signed in, one account menu (hover or focus
+ * "Profile" for Orders, Information and Sign out), so the bar fits on 1280px laptops.
  */
 async function NavbarAccount() {
   const [customer, t] = await Promise.all([getActiveCustomer(), getT()]);
   if (!customer) return <GuestActions />;
   return (
     <nav aria-label={t.nav.profile} className="hidden items-center sm:flex">
-      <CategoryLink href="/account/orders" className={linkClass}>
-        {t.nav.orders}
-      </CategoryLink>
       <AccountMenu triggerClassName={linkClass} />
     </nav>
   );
@@ -113,12 +110,12 @@ async function PrimaryLinks() {
             </CategoryLink>
           </li>
         ))}
-        <li>
+        <li className="hidden 2xl:block">
           <CategoryLink href="/about" className={linkClass}>
             {t.nav.about}
           </CategoryLink>
         </li>
-        <li>
+        <li className="hidden 2xl:block">
           <CategoryLink href="/contact" className={linkClass}>
             {t.nav.contact}
           </CategoryLink>

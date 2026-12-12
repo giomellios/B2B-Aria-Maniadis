@@ -8,7 +8,7 @@ export async function TradeFaq({ compact = false }: { compact?: boolean }) {
   return (
     <section
       aria-labelledby="faq-title"
-      className={compact ? "frame mt-24 md:mt-32" : "mt-36 px-4 sm:px-5 md:mt-52"}
+      className={compact ? "frame mt-24 md:mt-32" : "frame mt-36 md:mt-52"}
     >
       <div className="grid gap-8 md:grid-cols-12 md:gap-5">
         <h2

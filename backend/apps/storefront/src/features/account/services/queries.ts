@@ -100,6 +100,11 @@ export const GetOrderDetailQuery = graphql(`
       shippingWithTax
       total
       totalWithTax
+      taxSummary {
+        description
+        taxRate
+        taxTotal
+      }
       currencyCode
       customer {
         id
@@ -135,7 +140,7 @@ export const GetOrderDetailQuery = graphql(`
           name
           description
         }
-        priceWithTax
+        price
       }
       payments {
         id
@@ -168,13 +173,13 @@ export const GetOrderDetailQuery = graphql(`
             }
           }
         }
-        unitPriceWithTax
+        unitPrice
         quantity
-        linePriceWithTax
+        linePrice
       }
       discounts {
         description
-        amountWithTax
+        amount
       }
     }
   }
