@@ -58,6 +58,7 @@ backend/                    npm workspaces root (patches/, scripts/postinstall.j
 | Local DB | `docker compose up -d` (repo root) |
 | Install | `npm install` (backend) — postinstall applies `patches/` + copies Greek translations |
 | Dev: everything / Vendure only / storefront only | `npm run dev` / `npm run dev:server` / `npm run dev:storefront` (backend) |
+| Local copy of production (prod schema + catalogue, no customers/orders; Postgres 17 on :5433) | build/refresh: `npm run db:prodlike` (backend; needs `PROD_DATABASE_URL` in the server `.env`, reads prod only) · run: `npm run dev:prodlike` (backend; photos load from production). Use it for UI work and migration rehearsals. |
 | URLs | Dashboard http://localhost:3000/dashboard · storefront http://localhost:3001 |
 | Type-check server | `npx tsc --noEmit` (server) |
 | Build server + Dashboard | `npm run build:server` (backend) |
@@ -107,7 +108,8 @@ Never run an interactive CLI prompt: pass every flag and `< /dev/null`.
   production (Render backend, Vercel storefront) and runs pending migrations there.
 - Branch names: `feature/<short-name>`, `fix/<short-name>`, `chore/<short-name>`.
 - Check storefront changes on the PR's Vercel preview before merging.
-- Rehearse every migration on a local DB with production's schema before the PR is merged.
+- Rehearse every migration on the local production copy (`npm run db:prodlike`, then run the
+  migration against `aria_prodlike`) before the PR is merged.
 - The `staging` branch is parked until a staging environment exists (planned with the VPS move).
   Don't target it.
 

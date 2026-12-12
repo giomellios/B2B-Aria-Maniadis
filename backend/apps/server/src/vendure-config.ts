@@ -38,11 +38,13 @@ const IS_DEV = process.env.APP_ENV === "dev";
 const IS_WORKER = process.env.VENDURE_ROLE === "worker";
 const serverPort = +process.env.PORT || 3000;
 const useS3AssetStorage = !IS_DEV;
-const assetUrlPrefix = process.env.ASSET_URL_PREFIX?.trim()
-  ? process.env.ASSET_URL_PREFIX!.endsWith("/")
-    ? process.env.ASSET_URL_PREFIX
-    : `${process.env.ASSET_URL_PREFIX}/`
-  : undefined;
+const withTrailingSlash = (url?: string) =>
+  url?.trim() ? (url.trim().endsWith("/") ? url.trim() : `${url.trim()}/`) : undefined;
+const assetUrlPrefix = withTrailingSlash(process.env.ASSET_URL_PREFIX);
+// Local-only switches for running dev against a copy of production's schema
+// (backend/scripts/prodlike-db.sh). Unset = normal dev behaviour; ignored outside dev.
+const devSynchronize = process.env.DB_SYNCHRONIZE !== "false";
+const devAssetUrlPrefix = withTrailingSlash(process.env.DEV_ASSET_URL_PREFIX);
 
 if (
   useS3AssetStorage &&
@@ -156,7 +158,7 @@ export const config: VendureConfig = {
     type: "postgres",
     // See the README.md "Migrations" section for an explanation of
     // the `synchronize` and `migrations` options.
-    synchronize: IS_DEV && !IS_WORKER,
+    synchronize: IS_DEV && devSynchronize && !IS_WORKER,
     migrations: [path.join(__dirname, "./migrations/*.+(js|ts)")],
     logging: false,
     database: process.env.DB_NAME,
@@ -217,7 +219,8 @@ export const config: VendureConfig = {
       // For local dev, the correct value for assetUrlPrefix should
       // be guessed correctly, but for production it will usually need
       // to be set manually to match your production url.
-      assetUrlPrefix: IS_DEV ? undefined : assetUrlPrefix,
+      // DEV_ASSET_URL_PREFIX (dev only) loads images from production while the DB is a prod copy.
+      assetUrlPrefix: IS_DEV ? devAssetUrlPrefix : assetUrlPrefix,
     }),
     DefaultSchedulerPlugin.init(),
     DefaultJobQueuePlugin.init({ useDatabaseForBuffer: true }),
