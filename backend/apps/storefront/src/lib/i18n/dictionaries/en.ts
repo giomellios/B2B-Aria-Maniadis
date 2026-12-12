@@ -104,15 +104,6 @@ export const en = {
 
   home: {
     hero: {
-      rangesLabel: "In the 2026 catalogue",
-      ranges: [
-        "Caps stitched by island",
-        "Women's straw hats",
-        "Panama & trilby hats",
-        "Beach & canvas bags",
-        "Straw & woven bags",
-        "Leather wallets",
-      ],
       apply: "Apply for an account",
       signIn: "Sign in",
       title: "Island caps & bags, wholesale",
