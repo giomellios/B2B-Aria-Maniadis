@@ -41,13 +41,13 @@ export async function getCustomerOrders({ take, skip }: { take: number; skip: nu
   return data.activeCustomer;
 }
 
-/** One of the signed-in customer's orders, or null when the code is unknown or someone else's. */
 export async function getOrderDetail(code: string) {
   try {
     const { data } = await query(GetOrderDetailQuery, { code }, { useAuthToken: true, fetch: {} });
     return data.orderByCode;
   } catch (error) {
-    // Vendure answers FORBIDDEN in both cases, so that order codes can't be guessed.
+    // Unknown code or someone else's order: Vendure answers FORBIDDEN to both, so that order
+    // codes can't be guessed.
     if (error instanceof ForbiddenError) return null;
     throw error;
   }
