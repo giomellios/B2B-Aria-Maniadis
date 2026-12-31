@@ -692,6 +692,15 @@ export const el: Dictionary = {
       status: "Κατάσταση",
       transactionId: "Κωδικός συναλλαγής",
       shippingMethod: "Τρόπος αποστολής",
+      print: {
+        button: "Εκτύπωση / Αποθήκευση PDF",
+        notInvoice: "Δεν αποτελεί φορολογικό παραστατικό",
+        customer: "Πελάτης",
+        product: "Προϊόν",
+        variant: "Χρώμα / Μέγεθος",
+        unitPrice: "Τιμή μονάδας (χωρίς ΦΠΑ)",
+        lineTotal: "Σύνολο (χωρίς ΦΠΑ)",
+      },
     },
     profile: {
       title: "Προφίλ",

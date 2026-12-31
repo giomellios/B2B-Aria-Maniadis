@@ -129,6 +129,20 @@
   }
 }
 
+/* Paper: black on white, A4 portrait. What each page prints is set with `print:` classes. */
+@page {
+  size: A4 portrait;
+  margin: 14mm;
+}
+@media print {
+  :root {
+    --background: #ffffff;
+    --foreground: #000000;
+    --muted-foreground: #333333;
+    --success: #000000;
+  }
+}
+
 @layer components {
   /* The one page frame, used by the header, footer and every section of every page, so all
      edges line up. Centered; the side margin grows with the screen (16px on phones, 64px on

@@ -110,7 +110,7 @@ export default async function OrdersPage(props: PageProps<"/[locale]/account/ord
                       </Link>
                     </TableCell>
                     <TableCell className="tabular-nums">
-                      {formatDate(order.createdAt, "short", locale)}
+                      {formatDate(order.orderPlacedAt ?? order.createdAt, "short", locale)}
                     </TableCell>
                     <TableCell>
                       <OrderStatusBadge state={order.state} />

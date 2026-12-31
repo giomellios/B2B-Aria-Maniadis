@@ -24,7 +24,7 @@ export async function Navbar() {
   const t = await getT();
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 h-header bg-background">
+    <header className="fixed top-0 left-0 right-0 z-50 h-header bg-background print:hidden">
       <div className="frame grid h-full grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
         <Link href="/" className="group flex w-fit items-center gap-3" aria-label={t.nav.homeAria}>
           <Image

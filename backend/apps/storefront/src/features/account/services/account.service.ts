@@ -1,5 +1,5 @@
 import "server-only";
-import { mutate, query } from "@/lib/api/client";
+import { ForbiddenError, mutate, query } from "@/lib/api/client";
 import { GetAvailableCountriesQuery } from "@/lib/queries/shared-queries";
 import {
   GetCustomerAddressesQuery,
@@ -41,9 +41,16 @@ export async function getCustomerOrders({ take, skip }: { take: number; skip: nu
   return data.activeCustomer;
 }
 
+/** One of the signed-in customer's orders, or null when the code is unknown or someone else's. */
 export async function getOrderDetail(code: string) {
-  const { data } = await query(GetOrderDetailQuery, { code }, { useAuthToken: true, fetch: {} });
-  return data.orderByCode;
+  try {
+    const { data } = await query(GetOrderDetailQuery, { code }, { useAuthToken: true, fetch: {} });
+    return data.orderByCode;
+  } catch (error) {
+    // Vendure answers FORBIDDEN in both cases, so that order codes can't be guessed.
+    if (error instanceof ForbiddenError) return null;
+    throw error;
+  }
 }
 
 /** Confirms an email change with the token from the verification email. */

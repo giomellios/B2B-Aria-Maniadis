@@ -684,6 +684,15 @@ export const en = {
       status: "Status",
       transactionId: "Transaction ID",
       shippingMethod: "Shipping method",
+      print: {
+        button: "Print / Save as PDF",
+        notInvoice: "This is not a tax invoice",
+        customer: "Customer",
+        product: "Product",
+        variant: "Colour / size",
+        unitPrice: "Unit price (excl. VAT)",
+        lineTotal: "Total (excl. VAT)",
+      },
     },
     profile: {
       title: "Profile",

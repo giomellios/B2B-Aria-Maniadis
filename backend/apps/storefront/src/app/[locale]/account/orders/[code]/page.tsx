@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ChevronLeft } from "@/design-system/icons";
 import { connection } from "next/server";
-import { getOrderDetail } from "@/features/account/server";
+import { getOrderDetail, OrderPrint } from "@/features/account/server";
 import {
   Badge,
   Button,
@@ -12,14 +12,13 @@ import {
   Separator,
 } from "@/design-system";
 import Image from "next/image";
-import { getActiveCustomer } from "@/features/auth/server";
+import { getActiveCustomerCustomFields, requireActiveCustomer } from "@/features/auth/server";
 import { notFound } from "next/navigation";
 import { getLocale, getT } from "@/lib/i18n/server";
-import { localeRedirect } from "@/lib/i18n/redirect";
 import { format } from "@/lib/i18n/dictionaries";
 import { Price } from "@/components/shared/price";
 import { LineComment } from "@/components/shared/line-comment";
-import { OrderStatusBadge, OrderTracking } from "@/features/account";
+import { OrderStatusBadge, OrderTracking, PrintButton } from "@/features/account";
 import { formatDate } from "@/lib/utils";
 import { Link } from "@/lib/i18n/navigation";
 import { getOrderLineImagePreview } from "@/lib/utils";
@@ -38,41 +37,47 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
   await connection();
   const params = await props.params;
   const { code } = params;
-  const activeCustomer = await getActiveCustomer();
+  const activeCustomer = await requireActiveCustomer(`/account/orders/${code}`);
   const [locale, dict] = await Promise.all([getLocale(), getT()]);
   const t = dict.account.order;
 
-  const order = await getOrderDetail(code);
+  const [order, customerFields] = await Promise.all([
+    getOrderDetail(code),
+    getActiveCustomerCustomFields(),
+  ]);
 
-  if (!order) {
-    return localeRedirect("/account/orders");
-  }
-
-  if (order.customer?.id !== activeCustomer?.id) {
+  if (!order || order.customer?.id !== activeCustomer.id) {
     return notFound();
   }
 
   return (
     <div>
-      <div className="mb-6">
+      <OrderPrint order={order} customer={customerFields} />
+
+      <div className="mb-6 print:hidden">
         <Button variant="ghost" size="sm" asChild className="mb-4">
           <Link href="/account/orders">
             <ChevronLeft className="h-4 w-4 mr-2" />
             {t.back}
           </Link>
         </Button>
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="display text-2xl">{format(t.title, { code: order.code })}</h1>
             <p className="text-muted-foreground mt-1">
-              {format(t.placedOn, { date: formatDate(order.createdAt, "long", locale) })}
+              {format(t.placedOn, {
+                date: formatDate(order.orderPlacedAt ?? order.createdAt, "long", locale),
+              })}
             </p>
           </div>
-          <OrderStatusBadge state={order.state} />
+          <div className="flex flex-wrap items-center gap-3">
+            {!order.active && <PrintButton />}
+            <OrderStatusBadge state={order.state} />
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 print:hidden">
         {/* Left Column - Order Items and Totals */}
         <div className="lg:col-span-2 space-y-6">
           {/* Order Items */}
