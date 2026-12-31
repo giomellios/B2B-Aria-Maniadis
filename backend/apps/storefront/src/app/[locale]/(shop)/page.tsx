@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
-  HomeHero,
+  HomeTop,
   ProductStrip,
   TownMosaic,
   RangeList,
@@ -33,8 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   return (
     <div className="pt-header">
-      <Suspense>
-        <HomeHero />
+      {/* A screen of space while it loads, so the sections below don't show first and then jump. */}
+      <Suspense fallback={<div className="min-h-svh" />}>
+        <HomeTop />
       </Suspense>
       <ProductStrip />
       <TownMosaic />

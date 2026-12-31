@@ -4,10 +4,11 @@ import { query } from "@/lib/api/client";
 import { isConnectionError } from "@/lib/queries/cached";
 import type { Locale } from "@/lib/i18n/config";
 
-import { readFragment } from "@/lib/api/graphql";
+import { maskFragments, readFragment } from "@/lib/api/graphql";
 import {
   GetCollectionProductsQuery,
   GetProductDetailQuery,
+  NewestProductsQuery,
   SearchFilterOptionsQuery,
   SearchProductsQuery,
 } from "@/features/catalog/services/queries";
@@ -151,6 +152,54 @@ async function fetchRelatedProducts(
     products,
     fallbackImagesBySlug: Object.fromEntries(fallbackImagesBySlugMap),
   };
+}
+
+/**
+ * The `take` most recently created products, as product cards. Search cannot sort by date, so this
+ * reads the product list and shapes each product like a search result.
+ */
+export async function getNewestProducts(
+  take: number,
+  languageCode: Locale,
+  token: string | undefined
+) {
+  try {
+    return await fetchNewestProducts(take, languageCode, token);
+  } catch (error) {
+    if (isConnectionError(error)) {
+      console.warn("Vendure API not reachable — returning no new products");
+      return [];
+    }
+    throw error;
+  }
+}
+
+/** Cached part: throws when Vendure can't be reached, so a failure is never cached. */
+async function fetchNewestProducts(take: number, languageCode: Locale, token: string | undefined) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("newest-products");
+
+  const { data } = await query(NewestProductsQuery, { take }, { languageCode, token });
+  return data.products.items.flatMap((product) => {
+    const [variant] = product.variants;
+    if (!variant) return [];
+    const prices = product.variants.map((v) => v.price);
+    return [
+      maskFragments([ProductCardFragment], {
+        productId: product.id,
+        productName: product.name,
+        productVariantName: variant.name,
+        sku: variant.sku,
+        slug: product.slug,
+        inStock: product.variants.some((v) => v.stockLevel !== "OUT_OF_STOCK"),
+        productAsset: product.featuredAsset ?? product.assets[0] ?? null,
+        productVariantAsset: product.variants.find((v) => v.featuredAsset)?.featuredAsset ?? null,
+        price: { __typename: "PriceRange", min: Math.min(...prices), max: Math.max(...prices) },
+        currencyCode: variant.currencyCode,
+      }),
+    ];
+  });
 }
 
 /** Search results for the /search page, revalidated every minute. */

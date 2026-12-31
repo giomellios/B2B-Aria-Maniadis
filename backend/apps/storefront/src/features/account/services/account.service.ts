@@ -4,6 +4,7 @@ import { GetAvailableCountriesQuery } from "@/lib/queries/shared-queries";
 import {
   GetCustomerAddressesQuery,
   GetCustomerOrdersQuery,
+  GetLastOrderQuery,
   GetOrderDetailQuery,
 } from "@/features/account/services/queries";
 import { UpdateCustomerEmailAddressMutation } from "@/features/account/services/mutations";
@@ -21,7 +22,7 @@ export async function getAddressBook() {
   };
 }
 
-/** Placed orders (everything except the open cart), or null when signed out. */
+/** Placed orders (everything except the open cart), newest first, or null when signed out. */
 export async function getCustomerOrders({ take, skip }: { take: number; skip: number }) {
   const { data } = await query(
     GetCustomerOrdersQuery,
@@ -29,6 +30,7 @@ export async function getCustomerOrders({ take, skip }: { take: number; skip: nu
       options: {
         take,
         skip,
+        sort: { createdAt: "DESC" },
         filter: {
           state: {
             notEq: "AddingItems",
@@ -39,6 +41,12 @@ export async function getCustomerOrders({ take, skip }: { take: number; skip: nu
     { useAuthToken: true }
   );
   return data.activeCustomer;
+}
+
+/** The last order the signed-in customer placed, or null when there is none. Never cached. */
+export async function getLastOrder() {
+  const { data } = await query(GetLastOrderQuery, {}, { useAuthToken: true });
+  return data.activeCustomer?.orders.items[0] ?? null;
 }
 
 export async function getOrderDetail(code: string) {

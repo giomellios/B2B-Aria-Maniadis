@@ -9,6 +9,7 @@ export { SearchResults } from "@/features/catalog/components/search-results";
 export {
   getCollectionMetadata,
   getCollectionProducts,
+  getNewestProducts,
   getProductData,
   getSearchFilterOptions,
 } from "@/features/catalog/services/catalog.service";

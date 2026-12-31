@@ -2,13 +2,8 @@ import "server-only";
 
 // Server-only public API of the home feature: data loaders and
 // async server components. Import from server components / pages only.
-export {
-  HomeHero,
-  PHONE,
-  PHONE_HREF,
-  EMAIL,
-  pagesLabel,
-} from "@/features/home/components/home-hero";
+export { PHONE, PHONE_HREF, EMAIL, pagesLabel } from "@/features/home/components/home-hero";
+export { HomeTop } from "@/features/home/components/home-top";
 export { ProductStrip } from "@/features/home/components/product-strip";
 export { TownMosaic } from "@/features/home/components/town-mosaic";
 export { RangeList } from "@/features/home/components/range-list";

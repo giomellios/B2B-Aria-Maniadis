@@ -134,6 +134,7 @@ export default async function OrdersPage(props: PageProps<"/[locale]/account/ord
                         lines={order.lines.map((line) => ({
                           variantId: line.productVariant.id,
                           quantity: line.quantity,
+                          comment: line.customFields?.comment,
                         }))}
                       />
                     </TableCell>

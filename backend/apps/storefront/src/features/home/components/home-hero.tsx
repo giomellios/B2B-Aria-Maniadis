@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { Button } from "@/design-system";
 import { Link } from "@/lib/i18n/navigation";
 import { getLocale, getT } from "@/lib/i18n/server";
-import { getActiveCustomer } from "@/features/auth/server";
 import { ISLAND_PHOTOS } from "@/features/home/data/photos";
 import { IslandShowcase, type ShowcaseIsland } from "@/features/home/components/island-showcase";
 import { CountUp } from "@/components/shared/count-up";
@@ -14,6 +13,7 @@ import { getDestinations, type Destination } from "@/features/home/services/home
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { getAuthToken } from "@/lib/api/auth-token";
+import { cn } from "@/lib/utils";
 
 export const PHONE = "(2810) 319618";
 export const PHONE_HREF = "tel:+302810319618";
@@ -54,27 +54,41 @@ async function LiveIslandSheet() {
   return <IslandSheet runs={runs} label={t.home.hero.sheetLabel} />;
 }
 
-/**
- * The islands with a photo, for the hero's picker. Signed-in customers go to the island's filter
- * in the store; everyone else to the island's first page in the online catalogue.
- */
-async function showcaseIslands(locale: Locale, t: Dictionary, signedIn: boolean) {
-  const destinations = signedIn ? await getDestinations(locale, await getAuthToken()) : {};
+/** "Caps by island": heading and island cards. Product counts stream in for signed-in customers. */
+export async function IslandCards({ className }: { className?: string }) {
+  const [locale, t] = await Promise.all([getLocale(), getT()]);
+  const hero = t.home.hero;
+  const runsWithoutCounts = ISLAND_RUNS.map((run) => toSheetRun(run, locale, t, undefined));
+
+  return (
+    <>
+      <div
+        className={cn("flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2", className)}
+      >
+        <h2 className="text-2xl font-semibold tracking-[-0.01em]">{hero.islandsTitle}</h2>
+        <p className="text-base text-muted-foreground">{hero.pickIsland}</p>
+      </div>
+      <div className="mt-6">
+        <Suspense fallback={<IslandSheet runs={runsWithoutCounts} label={hero.sheetLabel} />}>
+          <LiveIslandSheet />
+        </Suspense>
+      </div>
+    </>
+  );
+}
+
+/** The islands with a photo, for the hero's picker: each opens its first catalogue page online. */
+function showcaseIslands(locale: Locale, t: Dictionary) {
   return ISLAND_RUNS.flatMap((run): ShowcaseIsland[] => {
     const image = ISLAND_PHOTOS[run.code];
     if (!image) return [];
-    const destination = destinations[run.code];
     return [
       {
         code: run.code,
         name: run.name[locale],
         image,
-        href: signedIn
-          ? destination
-            ? `/search?facets=${encodeURIComponent(destination.filter)}`
-            : `/search?q=${encodeURIComponent(run.name.en)}`
-          : cataloguePageUrl(DIGITAL_CATALOGUE_URL, run.pages[0]),
-        external: !signedIn,
+        href: cataloguePageUrl(DIGITAL_CATALOGUE_URL, run.pages[0]),
+        external: true,
         linkLabel: t.home.hero.showcaseLink,
       },
     ];
@@ -82,15 +96,14 @@ async function showcaseIslands(locale: Locale, t: Dictionary, signedIn: boolean)
 }
 
 /**
- * First screen: the title, who it is for, the way in (apply / sign in, or straight to the
- * catalogue once signed in) and ARIA in three numbers, beside the island picker; then the island
- * cards.
+ * First screen for visitors who are not signed in (customers get AccountHome): the title, who it is
+ * for, the way in (apply / sign in) and ARIA in three numbers, beside the island picker; then the
+ * island cards.
  */
 export async function HomeHero() {
-  const [locale, t, customer] = await Promise.all([getLocale(), getT(), getActiveCustomer()]);
+  const [locale, t] = await Promise.all([getLocale(), getT()]);
   const hero = t.home.hero;
-  const runsWithoutCounts = ISLAND_RUNS.map((run) => toSheetRun(run, locale, t, undefined));
-  const islands = await showcaseIslands(locale, t, Boolean(customer));
+  const islands = showcaseIslands(locale, t);
 
   return (
     <section aria-labelledby="home-title" className="frame pt-8 md:pt-14">
@@ -115,25 +128,12 @@ export async function HomeHero() {
             style={{ "--i": 2 } as React.CSSProperties}
             className="mt-8 flex flex-wrap gap-3"
           >
-            {customer ? (
-              <>
-                <Button variant="gold" size="lg" asChild>
-                  <Link href="/search">{hero.browse}</Link>
-                </Button>
-                <Button variant="outline" size="lg" asChild>
-                  <Link href="/account/orders">{hero.myOrders}</Link>
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button variant="gold" size="lg" asChild>
-                  <Link href="/register">{hero.apply}</Link>
-                </Button>
-                <Button variant="outline" size="lg" asChild>
-                  <Link href="/sign-in">{hero.signIn}</Link>
-                </Button>
-              </>
-            )}
+            <Button variant="gold" size="lg" asChild>
+              <Link href="/register">{hero.apply}</Link>
+            </Button>
+            <Button variant="outline" size="lg" asChild>
+              <Link href="/sign-in">{hero.signIn}</Link>
+            </Button>
           </div>
           <dl
             aria-label={hero.statsLabel}
@@ -165,15 +165,7 @@ export async function HomeHero() {
         </div>
       </div>
 
-      <div className="mt-16 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 md:mt-24">
-        <h2 className="text-2xl font-semibold tracking-[-0.01em]">{hero.islandsTitle}</h2>
-        <p className="text-base text-muted-foreground">{hero.pickIsland}</p>
-      </div>
-      <div className="mt-6">
-        <Suspense fallback={<IslandSheet runs={runsWithoutCounts} label={hero.sheetLabel} />}>
-          <LiveIslandSheet />
-        </Suspense>
-      </div>
+      <IslandCards className="mt-16 md:mt-24" />
     </section>
   );
 }

@@ -75,6 +75,42 @@ export const GetCustomerOrdersQuery = graphql(`
   }
 `);
 
+/** The customer's most recently placed order, for the home page. */
+export const GetLastOrderQuery = graphql(`
+  query GetLastOrder {
+    activeCustomer {
+      id
+      orders(
+        options: {
+          take: 1
+          sort: { orderPlacedAt: DESC }
+          filter: { orderPlacedAt: { isNull: false } }
+        }
+      ) {
+        items {
+          id
+          code
+          state
+          orderPlacedAt
+          totalQuantity
+          totalWithTax
+          currencyCode
+          lines {
+            id
+            quantity
+            customFields {
+              comment
+            }
+            productVariant {
+              id
+            }
+          }
+        }
+      }
+    }
+  }
+`);
+
 export const GetOrderDetailQuery = graphql(`
   query GetOrderDetail($code: String!) {
     orderByCode(code: $code) {

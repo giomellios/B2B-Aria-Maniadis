@@ -26,6 +26,39 @@ export const SearchProductsQuery = graphql(
   [ProductCardFragment]
 );
 
+/** The most recently created products, with what a product card shows. */
+export const NewestProductsQuery = graphql(`
+  query NewestProducts($take: Int!) {
+    products(options: { take: $take, sort: { createdAt: DESC } }) {
+      items {
+        id
+        name
+        slug
+        featuredAsset {
+          id
+          preview
+        }
+        assets {
+          id
+          preview
+        }
+        variants {
+          id
+          name
+          sku
+          price
+          currencyCode
+          stockLevel
+          featuredAsset {
+            id
+            preview
+          }
+        }
+      }
+    }
+  }
+`);
+
 export const GetProductCardImageFallbackQuery = graphql(`
   query GetProductCardImageFallback($slug: String!) {
     product(slug: $slug) {
