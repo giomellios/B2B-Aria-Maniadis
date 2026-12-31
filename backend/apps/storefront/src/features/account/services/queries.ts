@@ -45,6 +45,7 @@ export const GetCustomerOrdersQuery = graphql(`
             urlIncludesNumber
           }
           createdAt
+          orderPlacedAt
           updatedAt
           lines {
             id
@@ -128,6 +129,7 @@ export const GetOrderDetailQuery = graphql(`
       }
       active
       createdAt
+      orderPlacedAt
       updatedAt
       totalQuantity
       subTotal
@@ -195,6 +197,10 @@ export const GetOrderDetailQuery = graphql(`
           id
           name
           sku
+          options {
+            id
+            name
+          }
           featuredAsset {
             id
             preview

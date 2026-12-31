@@ -47,6 +47,7 @@ export {
   PackageIcon as Package,
   PencilSimpleIcon as Edit,
   PlusIcon as Plus,
+  PrinterIcon as Printer,
   SealCheckIcon as PackageCheck,
   ShieldCheckIcon as ShieldCheck,
   ShoppingBagIcon as ShoppingBag,

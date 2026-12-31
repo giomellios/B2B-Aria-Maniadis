@@ -27,7 +27,7 @@ export async function Footer() {
   ]);
 
   return (
-    <footer className="frame mt-auto pt-24 pb-4 md:pt-32 md:pb-5">
+    <footer className="frame mt-auto pt-24 pb-4 md:pt-32 md:pb-5 print:hidden">
       <div className="rounded-2xl bg-card p-6 md:p-10">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-5">
           <div className="md:col-span-2 lg:col-span-5 lg:pr-12">

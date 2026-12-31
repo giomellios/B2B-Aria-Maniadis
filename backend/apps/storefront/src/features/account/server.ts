@@ -9,5 +9,6 @@ export {
   getLastOrder,
   getOrderDetail,
 } from "@/features/account/services/account.service";
+export { OrderPrint } from "@/features/account/components/order-print";
 export { CreateCustomerAddressMutation } from "@/features/account/services/mutations";
 export { GetCustomerAddressesQuery } from "@/features/account/services/queries";
