@@ -20,6 +20,9 @@ export const AddToCartMutation = graphql(`
       ... on OrderInterceptorError {
         interceptorError
       }
+      ... on InsufficientStockError {
+        quantityAvailable
+      }
       ... on ErrorResult {
         errorCode
         message

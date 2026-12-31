@@ -13,6 +13,7 @@ export function ProductGridSkeleton() {
             <div className="h-3 w-1/3 animate-pulse rounded bg-foreground/[0.06]" />
             <div className="h-4 w-3/4 animate-pulse rounded bg-foreground/[0.06]" />
             <div className="h-4 w-1/4 animate-pulse rounded bg-foreground/[0.06]" />
+            <div className="h-11 animate-pulse rounded-md bg-foreground/[0.06]" />
           </div>
         ))}
       </div>

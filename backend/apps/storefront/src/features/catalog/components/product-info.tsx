@@ -1,20 +1,14 @@
 "use client";
 
-import { useState, useMemo, useTransition } from "react";
+import { useState, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Button, Input, Label, RadioGroup, RadioGroupItem, Textarea } from "@/design-system";
-import { ShoppingBag, Check, Spinner, Minus, Plus } from "@/design-system/icons";
-import { addToCart } from "@/features/cart";
-import { toast } from "sonner";
+import { Label, RadioGroup, RadioGroupItem } from "@/design-system";
 import { Price } from "@/components/shared/price";
 import { useT } from "@/lib/i18n/provider";
-import { format } from "@/lib/i18n/dictionaries";
 import { OrderMatrix } from "@/features/catalog/components/order-matrix";
-import {
-  commentFieldFor,
-  MAX_COMMENT_LENGTH,
-  type FacetValueWithComment,
-} from "@/features/catalog/utils/comment-field";
+import { SingleVariantOrder } from "@/features/catalog/components/single-variant-order";
+import type { FacetValueWithComment } from "@/features/catalog/utils/comment-field";
+import { orderModeFor } from "@/features/catalog/utils/order-mode";
 
 interface ProductInfoProps {
   product: {
@@ -62,10 +56,6 @@ export function ProductInfo({ product, searchParams, layout = "stack" }: Product
   const pathname = usePathname();
   const router = useRouter();
   const currentSearchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
-  const [isAdded, setIsAdded] = useState(false);
-  const [quantity, setQuantity] = useState(1);
-  const [comment, setComment] = useState("");
   const t = useT();
 
   // Initialize selected options from URL
@@ -142,46 +132,15 @@ export function ProductInfo({ product, searchParams, layout = "stack" }: Product
     }
   };
 
-  const handleAddToCart = async () => {
-    if (!selectedVariant || quantity < 1) return;
-
-    startTransition(async () => {
-      const result = await addToCart(
-        selectedVariant.id,
-        quantity,
-        commentField ? comment : undefined
-      );
-
-      if (result.success) {
-        setIsAdded(true);
-        toast.success(t.product.added, {
-          description: format(t.product.addedDescription, { qty: quantity, name: product.name }),
-        });
-        setQuantity(1);
-        setComment("");
-
-        // Reset the added state after 2 seconds
-        setTimeout(() => setIsAdded(false), 2000);
-      } else {
-        toast.error(t.product.addError, {
-          description: result.error,
-        });
-      }
-    });
-  };
-
-  const isInStock = selectedVariant && selectedVariant.stockLevel !== "OUT_OF_STOCK";
   // Catalogue code: the part of the SKU before the colour and finish (A1034-ΜΑΥΡΟ-ΚΕΝΤΗΜΑ → A1034).
   const productCode = product.variants[0]?.sku.split("-")[0] ?? "";
-  const useMatrix =
-    product.variants.length > 1 &&
-    product.optionGroups.length >= 1 &&
-    product.optionGroups.length <= 2;
-  const commentField = selectedVariant
-    ? commentFieldFor(selectedVariant.facetValues, product.facetValues)
-    : null;
-  const missingComment = Boolean(commentField?.required && !comment.trim());
-  const canAddToCart = selectedVariant && isInStock;
+
+  // Focusing a cell selects its options in the URL, so the gallery shows that variant's picture.
+  const showInGallery = (optionCodes: Record<string, string>) => {
+    const params = new URLSearchParams(currentSearchParams);
+    Object.entries(optionCodes).forEach(([group, option]) => params.set(group, option));
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   return (
     <div className={layout === "split" ? "grid gap-10 lg:grid-cols-12 lg:gap-5" : "space-y-8"}>
@@ -213,12 +172,13 @@ export function ProductInfo({ product, searchParams, layout = "stack" }: Product
         )}
       </div>
       <div className={layout === "split" ? "lg:col-span-7" : undefined}>
-        {useMatrix ? (
+        {orderModeFor(product) === "matrix" ? (
           <OrderMatrix
             rows={product.optionGroups[0]}
             columns={product.optionGroups[1]}
             variants={product.variants}
             productFacetValues={product.facetValues}
+            onCellFocus={showInGallery}
           />
         ) : (
           renderSingleVariantOrder()
@@ -285,108 +245,11 @@ export function ProductInfo({ product, searchParams, layout = "stack" }: Product
           </div>
         )}
 
-        {/* Comment asked for by the variant's facet values (e.g. embroidery text) */}
-        {commentField && canAddToCart && (
-          <div className="space-y-2">
-            <Label htmlFor="variant-comment" className="text-sm font-semibold">
-              {commentField.label}
-              <span className="font-normal text-muted-foreground">
-                {" "}
-                · {commentField.required ? t.product.comment.required : t.product.comment.optional}
-              </span>
-            </Label>
-            <Textarea
-              id="variant-comment"
-              value={comment}
-              placeholder={commentField.placeholder}
-              maxLength={MAX_COMMENT_LENGTH}
-              required={commentField.required}
-              disabled={isPending}
-              onChange={(e) => setComment(e.target.value)}
-            />
-            {missingComment && (
-              <p className="text-sm text-muted-foreground">{t.product.comment.missing}</p>
-            )}
-          </div>
-        )}
-
-        {/* Quantity Selector + Add to Cart Button */}
-        <div className="flex items-center gap-3 pt-2">
-          <div className="flex shrink-0 items-center rounded-md border border-input bg-card">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-12 w-11 rounded-none rounded-l-md"
-              aria-label={t.product.decrease}
-              disabled={!canAddToCart || isPending || quantity <= 1}
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            >
-              <Minus className="h-4 w-4" />
-            </Button>
-
-            <Input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              aria-label={t.product.quantity}
-              value={quantity}
-              disabled={!canAddToCart || isPending}
-              onChange={(e) => {
-                const digits = e.target.value.replace(/\D/g, "");
-                setQuantity(digits === "" ? 0 : Number(digits));
-              }}
-              onBlur={() => {
-                if (!quantity || quantity < 1) setQuantity(1);
-              }}
-              className="h-12 w-14 rounded-none border-y-0 border-x bg-transparent text-center font-semibold tabular-nums shadow-none hover:border-input focus-visible:ring-0"
-            />
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-12 w-11 rounded-none rounded-r-md"
-              aria-label={t.product.increase}
-              disabled={!canAddToCart || isPending}
-              onClick={() => setQuantity((q) => q + 1)}
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-          </div>
-
-          <Button
-            size="lg"
-            className="h-12 flex-1"
-            disabled={!canAddToCart || missingComment || isPending}
-            onClick={handleAddToCart}
-          >
-            {isAdded ? (
-              <span
-                key="added"
-                className="flex items-center gap-2 animate-in fade-in-0 zoom-in-95 duration-300"
-              >
-                <Check className="h-5 w-5" />
-                {t.product.added}
-              </span>
-            ) : (
-              <span key="add" className="flex items-center gap-2 animate-in fade-in-0 duration-300">
-                {isPending ? (
-                  <Spinner className="h-5 w-5 animate-spin" />
-                ) : (
-                  <ShoppingBag className="h-5 w-5" />
-                )}
-                {isPending
-                  ? t.product.adding
-                  : !selectedVariant && product.optionGroups.length > 0
-                    ? t.product.selectOptions
-                    : !isInStock
-                      ? t.catalog.outOfStock
-                      : t.product.addToCart}
-              </span>
-            )}
-          </Button>
-        </div>
+        <SingleVariantOrder
+          productName={product.name}
+          variant={selectedVariant ?? null}
+          productFacetValues={product.facetValues}
+        />
 
         {/* SKU */}
         {selectedVariant && (

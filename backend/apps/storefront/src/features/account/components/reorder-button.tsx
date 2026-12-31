@@ -36,8 +36,8 @@ export function ReorderButton({
               line.quantity,
               line.comment ?? undefined
             );
-            if (result.success) added += line.quantity;
-            else failed = true;
+            added += result.added;
+            if (!result.success) failed = true;
           }
           if (added) toast.success(t.againDone(added));
           if (failed) toast.error(t.againPartial);

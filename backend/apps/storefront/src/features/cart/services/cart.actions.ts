@@ -16,9 +16,14 @@ import { getRequestT } from "@/lib/i18n/server";
 /**
  * Adds a variant to the active order. `comment` is the customer's answer for the variant's
  * comment-enabled facet values (OrderLine.customFields.comment); lines with different comments
- * stay separate in the order.
+ * stay separate in the order. `added` is the number of pieces that reached the cart: it can be more
+ * than 0 when `success` is false, if fewer than `quantity` were in stock.
  */
-export async function addToCart(variantId: string, quantity: number = 1, comment?: string) {
+export async function addToCart(
+  variantId: string,
+  quantity: number = 1,
+  comment?: string
+): Promise<{ success: boolean; added: number; error?: string }> {
   try {
     const trimmed = comment?.trim();
     const result = await mutate(
@@ -31,21 +36,37 @@ export async function addToCart(variantId: string, quantity: number = 1, comment
       await setAuthToken(result.token);
     }
 
-    if (result.data.addItemToOrder.__typename === "Order") {
+    const answer = result.data.addItemToOrder;
+    // Too few in stock: Vendure adds what there is (quantityAvailable) and answers with an error.
+    const added =
+      answer.__typename === "Order"
+        ? quantity
+        : answer.__typename === "InsufficientStockError"
+          ? answer.quantityAvailable
+          : 0;
+    if (added > 0) {
       // Revalidate cart data across all pages
       updateTag("cart");
       updateTag("active-order");
-      return { success: true, order: result.data.addItemToOrder };
-    } else {
-      const error = result.data.addItemToOrder;
+    }
+
+    if (answer.__typename === "Order") return { success: true, added };
+    if (answer.__typename === "InsufficientStockError") {
+      const { stock } = (await getRequestT()).product;
       return {
         success: false,
-        error:
-          error.__typename === "OrderInterceptorError" ? error.interceptorError : error.message,
+        added,
+        error: added > 0 ? stock.partlyAdded(added, quantity) : stock.noneLeft,
       };
     }
+    return {
+      success: false,
+      added,
+      error:
+        answer.__typename === "OrderInterceptorError" ? answer.interceptorError : answer.message,
+    };
   } catch {
-    return { success: false, error: (await getRequestT()).product.addError };
+    return { success: false, added: 0, error: (await getRequestT()).product.addError };
   }
 }
 
