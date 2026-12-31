@@ -7,6 +7,13 @@ const AUTH_TOKEN_COOKIE = serverEnv.authTokenCookie;
 const REMEMBER_ME_COOKIE = `${AUTH_TOKEN_COOKIE}-remember`;
 /** How long a "remember me" sign-in survives closing the browser. */
 const REMEMBER_ME_MAX_AGE = 60 * 60 * 24 * 30; // 30 days, in seconds
+/** Only the server reads these cookies. */
+const COOKIE_OPTIONS = {
+  path: "/",
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+} as const;
 
 /**
  * Stores the Vendure session token.
@@ -19,10 +26,10 @@ export async function setAuthToken(token: string, options?: { remember?: boolean
   const remember = options?.remember ?? cookieStore.get(REMEMBER_ME_COOKIE)?.value === "1";
 
   if (remember) {
-    cookieStore.set(AUTH_TOKEN_COOKIE, token, { maxAge: REMEMBER_ME_MAX_AGE });
-    cookieStore.set(REMEMBER_ME_COOKIE, "1", { maxAge: REMEMBER_ME_MAX_AGE, httpOnly: true });
+    cookieStore.set(AUTH_TOKEN_COOKIE, token, { ...COOKIE_OPTIONS, maxAge: REMEMBER_ME_MAX_AGE });
+    cookieStore.set(REMEMBER_ME_COOKIE, "1", { ...COOKIE_OPTIONS, maxAge: REMEMBER_ME_MAX_AGE });
   } else {
-    cookieStore.set(AUTH_TOKEN_COOKIE, token);
+    cookieStore.set(AUTH_TOKEN_COOKIE, token, COOKIE_OPTIONS);
     cookieStore.delete(REMEMBER_ME_COOKIE);
   }
 }

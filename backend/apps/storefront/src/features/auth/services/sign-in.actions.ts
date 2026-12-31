@@ -49,8 +49,14 @@ export async function loginAction(prevState: { error?: string } | undefined, for
 }
 
 export async function logoutAction() {
-  await mutate(LogoutMutation);
+  try {
+    await mutate(LogoutMutation, undefined, { useAuthToken: true });
+  } catch (error) {
+    // The browser is signed out below even if Vendure can't be reached.
+    console.error("logoutAction failed:", error);
+  }
   await removeAuthToken();
+  revalidatePath("/[locale]", "layout");
 
   await localeRedirect("/");
 }
