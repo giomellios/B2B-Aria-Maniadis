@@ -6,6 +6,7 @@ export {
   confirmEmailAddressChange,
   getAddressBook,
   getCustomerOrders,
+  getLastOrder,
   getOrderDetail,
 } from "@/features/account/services/account.service";
 export { CreateCustomerAddressMutation } from "@/features/account/services/mutations";

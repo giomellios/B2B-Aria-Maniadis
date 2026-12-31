@@ -8,15 +8,21 @@ import { addToCart } from "@/features/cart";
 import { useLocaleRouter } from "@/lib/i18n/navigation";
 import { useT } from "@/lib/i18n/provider";
 
-/** Adds every line of a past order to the cart again, then opens the cart. */
-export function ReorderButton({ lines }: { lines: { variantId: string; quantity: number }[] }) {
+/** Adds every line of a past order to the cart again (with its comment), then opens the cart. */
+export function ReorderButton({
+  lines,
+  variant = "secondary",
+}: {
+  lines: { variantId: string; quantity: number; comment?: string | null }[];
+  variant?: "default" | "secondary";
+}) {
   const t = useT().account.orders;
   const router = useLocaleRouter();
   const [isPending, startTransition] = useTransition();
 
   return (
     <Button
-      variant="secondary"
+      variant={variant}
       size="sm"
       disabled={isPending}
       onClick={() =>
@@ -25,7 +31,11 @@ export function ReorderButton({ lines }: { lines: { variantId: string; quantity:
           let added = 0;
           let failed = false;
           for (const line of lines) {
-            const result = await addToCart(line.variantId, line.quantity);
+            const result = await addToCart(
+              line.variantId,
+              line.quantity,
+              line.comment ?? undefined
+            );
             if (result.success) added += line.quantity;
             else failed = true;
           }

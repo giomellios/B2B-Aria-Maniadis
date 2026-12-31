@@ -103,6 +103,14 @@ export const en = {
   },
 
   home: {
+    account: {
+      title: "Welcome back",
+      lastOrder: "Last order",
+      noOrders: "You haven't placed an order yet. Pick your first products from the catalogue.",
+      ordersUnavailable: "Your last order couldn't be loaded right now.",
+      viewOrder: "View order",
+      newProducts: "New this season",
+    },
     hero: {
       apply: "Apply for an account",
       signIn: "Sign in",
