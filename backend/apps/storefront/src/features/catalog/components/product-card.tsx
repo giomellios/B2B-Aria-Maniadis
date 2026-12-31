@@ -2,9 +2,10 @@ import Image from "next/image";
 import { FragmentOf, readFragment } from "@/lib/api/graphql";
 import { ProductCardFragment } from "@/features/catalog/services/fragments";
 import { Price } from "@/components/shared/price";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Link } from "@/lib/i18n/navigation";
 import { Msg } from "@/lib/i18n/msg";
+import { catalogueCode } from "@/features/catalog/utils/catalogue-code";
 import { resolveVendureAssetUrl } from "@/lib/utils";
 
 interface ProductCardProps {
@@ -12,22 +13,25 @@ interface ProductCardProps {
   fallbackImageUrl?: string | null;
   /** First row of a grid: load eagerly, it is the largest image on screen (LCP). */
   priority?: boolean;
+  /** Shown under the card, outside its link (a button must not be nested in one). */
+  action?: ReactNode;
 }
 
 export function ProductCard({
   product: productProp,
   fallbackImageUrl,
   priority = false,
+  action,
 }: ProductCardProps) {
   const product = readFragment(ProductCardFragment, productProp);
   // The card stands for the whole product code (search groups by product), so show the catalogue
   // code (A1064), not the SKU or name of whichever variant the search happened to return.
-  const code = product.sku.split("-")[0];
+  const code = catalogueCode(product.sku);
   const productImageUrl = resolveVendureAssetUrl(
     product.productAsset?.preview || product.productVariantAsset?.preview || fallbackImageUrl
   );
 
-  return (
+  const link = (
     <Link href={`/product/${product.slug}`} className="group block">
       <div className="relative aspect-square overflow-hidden rounded-lg bg-white ring-1 ring-border">
         {productImageUrl ? (
@@ -92,5 +96,13 @@ export function ProductCard({
         </Suspense>
       </div>
     </Link>
+  );
+  if (!action) return link;
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-4">
+      {link}
+      {action}
+    </div>
   );
 }

@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState, useTransition } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button, Label, Textarea } from "@/design-system";
 import { Check, Spinner } from "@/design-system/icons";
-import { addToCart } from "@/features/cart";
+import { AddLinesProblems } from "@/features/catalog/components/add-lines-problems";
+import { useAddLines } from "@/features/catalog/hooks/use-add-lines";
 import { Price } from "@/components/shared/price";
 import { useT } from "@/lib/i18n/provider";
 import { format } from "@/lib/i18n/dictionaries";
@@ -42,27 +42,37 @@ export interface OrderMatrixProps {
   variants: Variant[];
   /** The product's own facet values: a comment-enabled one asks every cell for a comment. */
   productFacetValues?: FacetValueWithComment[];
+  /** Called with the option codes of the focused cell, by option group code. */
+  onCellFocus?: (optionCodes: Record<string, string>) => void;
+  /** Keep the total and the add button in view while the grid scrolls (inside a window). */
+  stickyActions?: boolean;
+  /** Everything asked for was added. */
+  onAdded?: () => void;
 }
 
 /**
  * The B2B way to order one product code: every colour × finish as a cell with a quantity, and one
  * action that adds the whole mixed run (one order line per cell) through the same addToCart call.
- * Focusing a cell also selects its options in the URL, so the gallery shows that variant's picture.
  */
-export function OrderMatrix({ rows, columns, variants, productFacetValues }: OrderMatrixProps) {
+export function OrderMatrix({
+  rows,
+  columns,
+  variants,
+  productFacetValues,
+  onCellFocus,
+  stickyActions = false,
+  onAdded,
+}: OrderMatrixProps) {
   /** The colour's own picture, so a row reads by sight and not only by its stock abbreviation. */
   const rowImage = (row: Option) =>
     variants.find((v) => v.featuredAsset?.preview && v.options.some((o) => o.id === row.id))
       ?.featuredAsset?.preview;
   const t = useT();
   const m = t.product.matrix;
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   // Comment per question (CommentField.key), shared by all the chosen cells that ask it.
   const [comments, setComments] = useState<Record<string, string>>({});
-  const [isPending, startTransition] = useTransition();
+  const { addLines, isPending, result, clearResult } = useAddLines();
   const [justAdded, setJustAdded] = useState<number | null>(null);
 
   const cols = columns?.options ?? [null];
@@ -119,37 +129,34 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
   const pieces = chosen.reduce((sum, { qty }) => sum + qty, 0);
   const total = chosen.reduce((sum, { variant, qty }) => sum + variant.price * qty, 0);
 
-  const select = (row: Option, col: Option | null) => {
-    const params = new URLSearchParams(searchParams);
-    params.set(rows.code, row.code);
-    if (columns && col) params.set(columns.code, col.code);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  };
+  const lineLabel = (variant: Variant) =>
+    [rows, columns]
+      .map((group) => group?.options.find((o) => variant.options.some((v) => v.id === o.id))?.name)
+      .filter(Boolean)
+      .join(", ");
 
   const addAll = () =>
-    startTransition(async () => {
-      // One at a time, so every line lands on the same order (the first call may open it).
-      let added = 0;
-      let failed: string | undefined;
-      for (const { variant, qty } of chosen) {
+    addLines(
+      chosen.map(({ variant, qty }) => {
         const commentKey = commentFields.get(variant.id)?.key;
-        const result = await addToCart(
-          variant.id,
-          qty,
-          commentKey ? comments[commentKey] : undefined
-        );
-        if (result.success) added += qty;
-        else failed = result.error;
-      }
-      if (added) {
+        return {
+          variantId: variant.id,
+          quantity: qty,
+          comment: commentKey ? comments[commentKey] : undefined,
+          label: lineLabel(variant),
+        };
+      }),
+      ({ added, problems, failedIds }) => {
+        // Keep only what is not in the cart, so that adding again doesn't add the rest twice.
+        setQuantities((prev) => Object.fromEntries(failedIds.map((id) => [id, prev[id] ?? 0])));
+        if (problems.length) return;
         toast.success(m.added(added));
-        setQuantities({});
         setComments({});
         setJustAdded(added);
         setTimeout(() => setJustAdded(null), 2500);
+        onAdded?.();
       }
-      if (failed) toast.error(m.partial, { description: failed });
-    });
+    );
 
   return (
     <section aria-labelledby="matrix-title" className="space-y-4">
@@ -204,8 +211,8 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
           <tbody>
             {rows.options.map((row) => (
               <tr key={row.id} className="border-t border-border">
-                <th scope="row" className="py-2 pr-4 text-left font-medium">
-                  <span className="flex items-center gap-3">
+                <th scope="row" className="py-2 pr-2 text-left font-medium sm:pr-4">
+                  <span className="flex items-center gap-2 sm:gap-3">
                     {rowImage(row) ? (
                       <Image
                         src={rowImage(row)!}
@@ -243,7 +250,7 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
                   return (
                     <td key={variant.id} className="px-1 py-2 text-right">
                       {out ? (
-                        <span className="text-sm text-muted-foreground">{m.out}</span>
+                        <span className="text-xs text-muted-foreground sm:text-sm">{m.out}</span>
                       ) : (
                         <span className="inline-flex flex-col items-end gap-0.5">
                           <input
@@ -254,9 +261,16 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
                             title={variant.sku}
                             value={qty || ""}
                             placeholder="0"
-                            onFocus={() => select(row, col)}
+                            onFocus={() =>
+                              onCellFocus?.({
+                                [rows.code]: row.code,
+                                ...(columns && col && { [columns.code]: col.code }),
+                              })
+                            }
+                            readOnly={isPending}
                             onChange={(e) => {
                               const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+                              clearResult();
                               setQuantities((prev) => ({
                                 ...prev,
                                 [variant.id]: Number(digits) || 0,
@@ -310,7 +324,16 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
         );
       })}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-card p-4">
+      <AddLinesProblems result={result} />
+
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-4 bg-card p-4",
+          stickyActions
+            ? "sticky bottom-0 -mx-4 border-t border-border sm:-mx-6 sm:px-6"
+            : "rounded-xl"
+        )}
+      >
         <p className="text-base tabular-nums" aria-live="polite">
           {pieces > 0 && missingComment ? (
             <span className="text-muted-foreground">{t.product.comment.missingMatrix}</span>
@@ -326,7 +349,7 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
             <span className="text-muted-foreground">{m.empty}</span>
           )}
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex max-w-full items-center gap-3">
           {pieces > 0 && !isPending && (
             <button
               type="button"
@@ -339,7 +362,12 @@ export function OrderMatrix({ rows, columns, variants, productFacetValues }: Ord
               {m.clear}
             </button>
           )}
-          <Button size="lg" disabled={!pieces || missingComment || isPending} onClick={addAll}>
+          <Button
+            size="lg"
+            className="h-auto min-h-12 min-w-0 shrink whitespace-normal px-4 text-sm leading-tight sm:px-7 sm:text-base"
+            disabled={!pieces || missingComment || isPending}
+            onClick={addAll}
+          >
             {isPending ? (
               <>
                 <Spinner className="size-5 animate-spin" />

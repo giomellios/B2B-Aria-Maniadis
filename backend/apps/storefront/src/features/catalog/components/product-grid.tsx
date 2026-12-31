@@ -1,5 +1,7 @@
 import { readFragment, ResultOf } from "@/lib/api/graphql";
 import { ProductCard } from "@/features/catalog/components/product-card";
+import { QuickAdd } from "@/features/catalog/components/quick-add";
+import { catalogueCode } from "@/features/catalog/utils/catalogue-code";
 import { Pagination } from "@/components/shared/pagination";
 import { getT } from "@/lib/i18n/server";
 import { SortDropdown } from "@/features/catalog/components/sort-dropdown";
@@ -83,6 +85,14 @@ export async function ProductGrid({ productDataPromise, searchParams }: ProductG
               product={item}
               fallbackImageUrl={fallbackImagesBySlug.get(data.slug) ?? null}
               priority={index < 4}
+              action={
+                <QuickAdd
+                  slug={data.slug}
+                  name={data.productName}
+                  code={catalogueCode(data.sku)}
+                  inStock={data.inStock}
+                />
+              }
             />
           </div>
         ))}

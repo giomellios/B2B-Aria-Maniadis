@@ -352,6 +352,16 @@ export const en = {
     inStock: "In stock",
     outOfStock: "Out of stock",
     from: "from",
+    quickAdd: {
+      button: "Add",
+      label: "Add: {name}",
+      outLabel: "Out of stock: {name}",
+      loadError: "The product could not be loaded.",
+      retry: "Try again",
+      soldOut: "This product is sold out.",
+      manyOptions: "This product has more options. Choose them on its page.",
+      openProduct: "Product page",
+    },
     youMayAlsoLike: "You may also like",
     previousSlide: "Previous slide",
     nextSlide: "Next slide",
@@ -397,6 +407,13 @@ export const en = {
     added: "Added to cart",
     addedDescription: "{qty} × {name} has been added to your cart",
     addError: "Could not add the item to your cart",
+    addedInTotal: (pieces: number) =>
+      `${pieces} ${pieces === 1 ? "piece" : "pieces"} went into your cart.`,
+    stock: {
+      partlyAdded: (added: number, asked: number) =>
+        `Added ${added} of ${asked}. There is no more stock.`,
+      noneLeft: "Not added. There is no more stock.",
+    },
     decrease: "Decrease quantity",
     increase: "Increase quantity",
     quantity: "Quantity",

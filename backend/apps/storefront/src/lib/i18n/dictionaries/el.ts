@@ -356,6 +356,16 @@ export const el: Dictionary = {
     inStock: "Διαθέσιμο",
     outOfStock: "Εξαντλημένο",
     from: "από",
+    quickAdd: {
+      button: "Προσθήκη",
+      label: "Προσθήκη: {name}",
+      outLabel: "Εξαντλημένο: {name}",
+      loadError: "Το προϊόν δεν φορτώθηκε.",
+      retry: "Δοκιμάστε ξανά",
+      soldOut: "Το προϊόν έχει εξαντληθεί.",
+      manyOptions: "Αυτό το προϊόν έχει περισσότερες επιλογές. Επιλέξτε τις στη σελίδα του.",
+      openProduct: "Σελίδα προϊόντος",
+    },
     youMayAlsoLike: "Μπορεί επίσης να σας αρέσουν",
     previousSlide: "Προηγούμενα",
     nextSlide: "Επόμενα",
@@ -403,6 +413,13 @@ export const el: Dictionary = {
     added: "Προστέθηκε στο καλάθι",
     addedDescription: "Προστέθηκαν {qty} × {name} στο καλάθι σας",
     addError: "Δεν ήταν δυνατή η προσθήκη στο καλάθι",
+    addedInTotal: (pieces: number) =>
+      pieces === 1 ? "1 τεμάχιο μπήκε στο καλάθι." : `${pieces} τεμάχια μπήκαν στο καλάθι.`,
+    stock: {
+      partlyAdded: (added: number, asked: number) =>
+        `${added === 1 ? "Προστέθηκε" : "Προστέθηκαν"} ${added} από τα ${asked}. Δεν υπάρχει άλλο απόθεμα.`,
+      noneLeft: "Δεν προστέθηκε. Δεν υπάρχει άλλο απόθεμα.",
+    },
     decrease: "Μείωση ποσότητας",
     increase: "Αύξηση ποσότητας",
     quantity: "Ποσότητα",
