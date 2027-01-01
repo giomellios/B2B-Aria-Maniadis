@@ -12,6 +12,7 @@ import { lookupVatNumber } from "@/features/auth/services/vies.actions";
 import {
   DEFAULT_VIES_COUNTRY,
   VIES_COUNTRIES,
+  isPlausibleVatNumber,
   isoRegion,
   normalizeVatNumber,
   type ViesCountry,
@@ -128,7 +129,17 @@ export function RegistrationForm({ redirectTo, initial }: RegistrationFormProps)
     const { country, vatNumber } = form.getValues();
     const number = normalizeVatNumber(vatNumber, country);
     const key = vatKey(country, vatNumber);
-    if (number.length < 2 || key === lastLookup.current) {
+    if (!number) {
+      return;
+    }
+    // Shows the error at the field, or clears the one of a previous number or country.
+    void form.trigger("vatNumber");
+    if (!isPlausibleVatNumber(vatNumber, country)) {
+      lastLookup.current = "";
+      setVatLookup({ status: "idle" });
+      return;
+    }
+    if (key === lastLookup.current) {
       return;
     }
     lastLookup.current = key;
@@ -200,7 +211,7 @@ export function RegistrationForm({ redirectTo, initial }: RegistrationFormProps)
           <CardContent className="space-y-8 px-5 sm:px-6">
             <fieldset className="space-y-4">
               <legend className="mb-4 text-base font-semibold">{t.register.business}</legend>
-              <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                 <FormField
                   control={form.control}
                   name="country"
@@ -328,7 +339,7 @@ export function RegistrationForm({ redirectTo, initial }: RegistrationFormProps)
             </fieldset>
             <fieldset className="space-y-4">
               <legend className="mb-4 text-base font-semibold">{t.register.person}</legend>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid items-start gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="firstName"
@@ -401,7 +412,7 @@ export function RegistrationForm({ redirectTo, initial }: RegistrationFormProps)
                   </FormItem>
                 )}
               />
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid items-start gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="password"

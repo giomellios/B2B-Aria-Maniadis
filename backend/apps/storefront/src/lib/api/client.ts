@@ -30,11 +30,36 @@ interface VendureResponse<T> {
   errors?: Array<{ message: string; extensions?: { code?: string }; [key: string]: unknown }>;
 }
 
+/*
+ * In production, an error thrown inside a "use cache" function reaches the caller rebuilt as a
+ * plain Error without its class, name or message. Only `digest` survives, so errors that callers
+ * handle are recognised by it.
+ */
+const FORBIDDEN_DIGEST = "SHOP_API_FORBIDDEN";
+const UNREACHABLE_DIGEST = "SHOP_API_UNREACHABLE";
+
 /**
  * The Shop API refused the request because nobody is signed in (or the session has expired): it
  * only answers signed-in customers, apart from sign-in / registration (server MembersOnlyPlugin).
  */
-export class ForbiddenError extends Error {}
+export class ForbiddenError extends Error {
+  override name = "ForbiddenError";
+  digest = FORBIDDEN_DIGEST;
+}
+
+/** Use this instead of `instanceof ForbiddenError`, which fails for errors from "use cache". */
+export function isForbiddenError(error: unknown): boolean {
+  return hasDigest(error, FORBIDDEN_DIGEST);
+}
+
+/** The Shop API could not be reached at all (e.g. Render waking up). */
+export function isConnectionError(error: unknown): boolean {
+  return hasDigest(error, UNREACHABLE_DIGEST);
+}
+
+function hasDigest(error: unknown, digest: string): boolean {
+  return error instanceof Error && "digest" in error && error.digest === digest;
+}
 
 /**
  * Extract the Vendure auth token from response headers
@@ -101,6 +126,11 @@ export async function query<TResult, TVariables>(
       variables: variables || {},
     }),
     ...(nextOptions && { next: nextOptions }),
+  }).catch((error: unknown) => {
+    // Node's fetch reports every network failure as a TypeError. Anything else (e.g. Next.js
+    // interrupting a prerender) is passed on untouched.
+    if (error instanceof TypeError) Object.assign(error, { digest: UNREACHABLE_DIGEST });
+    throw error;
   });
 
   if (!response.ok) {

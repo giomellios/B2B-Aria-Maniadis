@@ -178,11 +178,11 @@ export function parseCsvBuffer(buffer: Buffer): CsvRow[] {
 
     // Parse price: " 2,88 € " → 288
     const priceNumber = parseFloat(rawPrice.replace(/[^0-9,]/g, "").replace(",", "."));
-    const priceWithTax = isNaN(priceNumber) ? 0 : Math.round(priceNumber * 100);
+    const netPrice = isNaN(priceNumber) ? 0 : Math.round(priceNumber * 100);
 
     const quantity = parseInt(rawQty, 10) || 0;
 
-    rows.push({ code, name, color, characteristic, priceWithTax, quantity });
+    rows.push({ code, name, color, characteristic, netPrice, quantity });
   }
 
   return rows;

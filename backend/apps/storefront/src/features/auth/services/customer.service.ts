@@ -30,6 +30,8 @@ type CustomerCustomFields = {
  */
 export const getActiveCustomer = cache(async () => {
   const token = await getAuthToken();
+  // No session cookie, nobody signed in: visitors don't wait for Vendure to say so.
+  if (!token) return null;
   try {
     const result = await query(GetActiveCustomerQuery, undefined, {
       token,

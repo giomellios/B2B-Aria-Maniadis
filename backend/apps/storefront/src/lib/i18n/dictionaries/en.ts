@@ -151,7 +151,7 @@ export const en = {
       page: "p. {from}",
       designs: (n: number) => `${n} ${n === 1 ? "design" : "designs"} online`,
       seeAll: "See all {name}",
-      searchFor: "Search {name}",
+      inCatalogue: "{name} in the 2026 catalogue",
       islandsTitle: "Caps by island",
       browse: "Browse the catalogue",
       myOrders: "My orders",
@@ -250,7 +250,7 @@ export const en = {
         },
         {
           q: "How long does approval take?",
-          a: "Usually one working day. You get an email as soon as you can sign in.",
+          a: "Usually one working day.",
         },
         {
           q: "Is there a minimum order?",
@@ -678,8 +678,13 @@ export const en = {
       firstNameRequired: "First name is required",
       lastNameRequired: "Last name is required",
       vatRequired: "VAT number is required",
+      vatInvalidGreek: "This VAT number is not correct. Please check all 9 digits.",
+      vatInvalid: "This VAT number is not correct. Please check the country and the number.",
+      vatInvalidProfile:
+        "This VAT number is not correct. Greek numbers have 9 digits; numbers from other countries start with their prefix, e.g. DE123456789.",
       companyRequired: "Company is required",
       mobileRequired: "Mobile number is required",
+      mobileInvalid: "This phone number is not correct. Enter 10 to 15 digits, e.g. 6912345678.",
       addressRequired: "Address is required",
       emailRequired: "Email is required",
       allFieldsRequired: "All fields are required",
@@ -707,7 +712,12 @@ export const en = {
       againAdding: "Adding…",
       againDone: (pieces: number) =>
         `${pieces} ${pieces === 1 ? "piece" : "pieces"} added to your cart`,
-      againPartial: "Some lines are no longer available",
+      againSome: (added: number, asked: number) =>
+        `Added ${added} of the ${asked} pieces in your old order`,
+      againNone: "None of the products were added to your cart",
+      againUnavailable: "Not added. It may no longer be available.",
+      againError: "The order could not be repeated. Please try again.",
+      againMore: (n: number) => `and ${n} more`,
       pieces: (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`,
       title: "My orders",
       empty: "You haven't placed any orders yet.",
@@ -741,6 +751,24 @@ export const en = {
       amount: "Amount",
       status: "Status",
       transactionId: "Transaction ID",
+      // By payment method code (server: checkout-options/constants.ts)
+      paymentMethods: {
+        "bank-transfer": "Bank deposit",
+        "cash-on-delivery": "Cash on delivery",
+      } as Record<string, string>,
+      // Offline payments stay Authorized until the shop has the money, so that means "not paid yet"
+      awaitingPayment: {
+        "bank-transfer": "Awaiting deposit",
+        "cash-on-delivery": "Pay on delivery",
+      } as Record<string, string>,
+      paymentStates: {
+        Created: "In progress",
+        Authorized: "Awaiting payment",
+        Settled: "Paid",
+        Declined: "Declined",
+        Cancelled: "Cancelled",
+        Error: "Payment error",
+      } as Record<string, string>,
       shippingMethod: "Shipping method",
       print: {
         button: "Print / Save as PDF",
@@ -824,7 +852,7 @@ export const en = {
   orderStatus: {
     AddingItems: "Adding items",
     ArrangingPayment: "Arranging payment",
-    PaymentAuthorized: "Payment authorised",
+    PaymentAuthorized: "Order received",
     PaymentSettled: "Payment settled",
     PartiallyShipped: "Partially shipped",
     Shipped: "Shipped",
@@ -838,6 +866,12 @@ export const en = {
     title: "This page has moved on",
     text: "The page you're looking for doesn't exist or has been moved.",
     back: "Back to the shop",
+  },
+
+  errorPage: {
+    title: "Something went wrong",
+    text: "The page could not load. Please try again in a moment.",
+    retry: "Try again",
   },
 
   a11y: {

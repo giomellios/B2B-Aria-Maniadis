@@ -6,6 +6,7 @@ import {
   Button,
   Input,
   Label,
+  PasswordInput,
   Card,
   CardContent,
   CardDescription,
@@ -63,10 +64,9 @@ export function EditEmailForm({ currentEmail }: EditEmailFormProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">{t.currentPassword}</Label>
-            <Input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               placeholder="••••••••"
               required
               disabled={isPending}

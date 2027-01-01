@@ -2,6 +2,7 @@
 
 import { mutate, query } from "@/lib/api/client";
 import { ProductByCodeQuery } from "@/features/cart/services/queries";
+import { latinizeCode } from "@/features/cart/utils/product-code";
 import {
   AddToCartMutation,
   RemoveFromCartMutation,
@@ -179,7 +180,7 @@ export async function findByCode(code: string): Promise<string> {
   try {
     const { data } = await query(
       ProductByCodeQuery,
-      { slug: clean.toLowerCase() },
+      { slug: latinizeCode(clean) },
       { useAuthToken: true }
     );
     if (data.product) return `/product/${data.product.slug}`;

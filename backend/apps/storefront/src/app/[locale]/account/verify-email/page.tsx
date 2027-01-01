@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { confirmEmailAddressChange } from "@/features/account/server";
+import { requireActiveCustomer } from "@/features/auth/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Button } from "@/design-system";
 import { Link } from "@/lib/i18n/navigation";
 import { errorText } from "@/lib/i18n/error-text";
@@ -31,6 +32,9 @@ async function VerifyEmailContent({
       </Card>
     );
   }
+
+  // Vendure confirms the change only for a signed-in customer; sign-in comes back here.
+  await requireActiveCustomer(`/account/verify-email?token=${encodeURIComponent(token)}`);
 
   let updateResult;
   try {

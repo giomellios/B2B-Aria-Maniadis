@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/design-system";
+import { orderStatusLabel, type OrderStatusData } from "@/features/account/utils/order-status";
 import { useT } from "@/lib/i18n/provider";
 import {
   ShoppingCart,
@@ -50,13 +51,9 @@ const STATUS_CONFIG: Record<string, { color: string; icon: IconComponent }> = {
   },
 };
 
-interface OrderStatusBadgeProps {
-  state: string;
-}
-
-export function OrderStatusBadge({ state }: OrderStatusBadgeProps) {
+export function OrderStatusBadge({ order }: { order: OrderStatusData }) {
   const t = useT();
-  const config = STATUS_CONFIG[state] || {
+  const config = STATUS_CONFIG[order.state] || {
     color: "border-border bg-secondary text-muted-foreground",
     icon: Clock,
   };
@@ -65,7 +62,7 @@ export function OrderStatusBadge({ state }: OrderStatusBadgeProps) {
   return (
     <Badge className={config.color} variant="outline">
       <Icon className="h-3 w-3 mr-1" />
-      {t.orderStatus[state] ?? state}
+      {orderStatusLabel(t, order)}
     </Badge>
   );
 }

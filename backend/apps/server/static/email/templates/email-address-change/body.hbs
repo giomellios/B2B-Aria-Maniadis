@@ -1,20 +1,33 @@
-{{> header title="Verify Your New Email Address" }}
+{{#if isEnglish}}{{> header title="Confirm your new email address" }}{{else}}{{> header title="Επιβεβαίωση νέας διεύθυνσης email" }}{{/if}}
 
-<mj-section background-color="#fafafa">
+<mj-section background-color="#ffffff" padding="32px 24px">
     <mj-column>
-        <mj-text color="#525252">
-            We received a request to change your registered email address to this one.
-            Click the button below to verify this address and complete the process:
+        <mj-text font-size="20px" font-weight="600" line-height="28px" padding="0 0 12px 0">
+            {{#if isEnglish}}Confirm your new email address{{else}}Επιβεβαίωση νέας διεύθυνσης email{{/if}}
         </mj-text>
 
-        <mj-button font-family="Helvetica"
-                   background-color="#f45e43"
-                   color="white"
-                   href="{{ changeEmailAddressUrl }}?token={{ identifierChangeToken }}">
-            Verify Me!
+        <mj-text padding="0 0 24px 0">
+            {{#if isEnglish}}
+            You asked to use this address for your account. Confirm it using the button below. The link
+            is valid for 7 days.
+            {{else}}
+            Ζητήσατε να χρησιμοποιείτε αυτή τη διεύθυνση στον λογαριασμό σας. Επιβεβαιώστε την με το
+            παρακάτω κουμπί. Ο σύνδεσμος ισχύει για 7 ημέρες.
+            {{/if}}
+        </mj-text>
+
+        <mj-button href="{{ changeEmailAddressUrl }}?token={{ identifierChangeToken }}" align="left" padding="0">
+            {{#if isEnglish}}Confirm address{{else}}Επιβεβαίωση{{/if}}
         </mj-button>
+
+        <mj-text color="#6b645c" font-size="13px" line-height="20px" padding="24px 0 0 0">
+            {{#if isEnglish}}
+            If you didn&rsquo;t ask for this, you can ignore this email.
+            {{else}}
+            Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email.
+            {{/if}}
+        </mj-text>
     </mj-column>
 </mj-section>
-
 
 {{> footer }}

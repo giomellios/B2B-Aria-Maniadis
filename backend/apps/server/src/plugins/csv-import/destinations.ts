@@ -4,6 +4,10 @@
  *
  * To support a new destination, add an entry: `keywords` are whole words of the name, compared
  * upper-case and without accents.
+ *
+ * `code` is the facet value code a new value gets. The storefront home page looks the islands up by
+ * it (ISLAND_RUNS in the storefront's features/home/data/catalogue.ts), so the two must agree, and
+ * the codes must not change once the values exist: saved filter links point at them.
  */
 
 export interface Destination {
@@ -14,7 +18,7 @@ export interface Destination {
 
 export const DESTINATIONS: Destination[] = [
   {
-    code: "greece",
+    code: "ellada",
     name: { el: "Ελλάδα", en: "Greece" },
     keywords: ["GREECE", "ΕΛΛΑΣ", "ΕΛΛΑΔΑ", "HELLAS"],
   },
@@ -25,7 +29,7 @@ export const DESTINATIONS: Destination[] = [
     name: { el: "Σαντορίνη", en: "Santorini" },
     keywords: ["ΣΑΝΤΟΡΙΝΗ", "SANTORINI", "ΘΗΡΑ"],
   },
-  { code: "crete", name: { el: "Κρήτη", en: "Crete" }, keywords: ["ΚΡΗΤΗ", "CRETE", "KRITI"] },
+  { code: "kriti", name: { el: "Κρήτη", en: "Crete" }, keywords: ["ΚΡΗΤΗ", "CRETE", "KRITI"] },
   { code: "chania", name: { el: "Χανιά", en: "Chania" }, keywords: ["ΧΑΝΙΑ", "CHANIA"] },
   {
     code: "heraklion",
@@ -33,7 +37,7 @@ export const DESTINATIONS: Destination[] = [
     keywords: ["ΗΡΑΚΛΕΙΟ", "HERAKLION"],
   },
   { code: "rethymno", name: { el: "Ρέθυμνο", en: "Rethymno" }, keywords: ["ΡΕΘΥΜΝΟ", "RETHYMNO"] },
-  { code: "rhodes", name: { el: "Ρόδος", en: "Rhodes" }, keywords: ["ΡΟΔΟΣ", "RHODES", "RODOS"] },
+  { code: "rodos", name: { el: "Ρόδος", en: "Rhodes" }, keywords: ["ΡΟΔΟΣ", "RHODES", "RODOS"] },
   { code: "lindos", name: { el: "Λίνδος", en: "Lindos" }, keywords: ["ΛΙΝΔΟΣ", "LINDOS"] },
   { code: "kos", name: { el: "Κως", en: "Kos" }, keywords: ["ΚΩΣ", "KOS"] },
   { code: "tinos", name: { el: "Τήνος", en: "Tinos" }, keywords: ["ΤΗΝΟΣ", "TINOS"] },
@@ -52,7 +56,7 @@ export const DESTINATIONS: Destination[] = [
     keywords: ["ΖΑΚΥΝΘΟΣ", "ZAKYNTHOS", "ZANTE"],
   },
   {
-    code: "corfu",
+    code: "kerkyra",
     name: { el: "Κέρκυρα", en: "Corfu" },
     keywords: ["ΚΕΡΚΥΡΑ", "CORFU", "KERKYRA"],
   },
@@ -111,4 +115,20 @@ export function detectDestinations(productName: string): Destination[] {
   const words = normalizeForMatching(productName).split(/[^\p{L}]+/u);
   const found = new Set(words.map((w) => destinationByKeyword.get(w)).filter((d) => d != null));
   return DESTINATIONS.filter((d) => found.has(d));
+}
+
+/**
+ * Whether an existing facet value stands for this destination, whatever code it was given: an admin
+ * may have created "Χανιά" as `hania`. Compares its code and its names with the destination's own.
+ */
+export function isSameDestination(
+  destination: Destination,
+  value: { code: string; names: string[] }
+): boolean {
+  const known = new Set(
+    [destination.code, destination.name.el, destination.name.en, ...destination.keywords].map(
+      normalizeForMatching
+    )
+  );
+  return [value.code, ...value.names].some((text) => known.has(normalizeForMatching(text.trim())));
 }

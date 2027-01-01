@@ -9,6 +9,8 @@ import {
 import { revalidatePath } from "next/cache";
 import { errorText } from "@/lib/i18n/error-text";
 import { getRequestT } from "@/lib/i18n/server";
+import { isPlausibleVatNumber, storedVatCountry, toStoredVatNumber } from "@/features/auth";
+import { getActiveCustomerCustomFields } from "@/features/auth/server";
 
 export async function updatePasswordAction(
   prevState: { error?: string; success?: boolean } | undefined,
@@ -53,21 +55,40 @@ export async function updatePasswordAction(
   }
 }
 
+interface UpdateCustomerState {
+  error?: string;
+  /** The field the error is about, when it is a single one. */
+  field?: "vatNumber";
+  /** What the customer typed, to keep it in the form after an error. */
+  values?: { firstName: string; lastName: string; vatNumber: string; company: string };
+  success?: boolean;
+}
+
 export async function updateCustomerAction(
-  prevState: { error?: string; success?: boolean } | undefined,
+  prevState: UpdateCustomerState | undefined,
   formData: FormData
-) {
+): Promise<UpdateCustomerState> {
   const t = await getRequestT();
   const firstName = (formData.get("firstName") as string | null)?.trim() ?? "";
   const lastName = (formData.get("lastName") as string | null)?.trim() ?? "";
   const vatNumber = (formData.get("vatNumber") as string | null)?.trim() ?? "";
   const company = (formData.get("company") as string | null)?.trim() ?? "";
 
+  const values = { firstName, lastName, vatNumber, company };
+
   if (!firstName || !lastName || !vatNumber || !company) {
-    return { error: t.account.profile.profileFieldsRequired };
+    return { error: t.account.profile.profileFieldsRequired, values };
   }
 
   try {
+    // Only a changed VAT number is checked, so customers whose stored one is from before these
+    // rules can still save their other details.
+    const vatChanged = vatNumber !== (await getActiveCustomerCustomFields()).vatNumber.trim();
+    const country = storedVatCountry(vatNumber);
+    if (vatChanged && !isPlausibleVatNumber(vatNumber, country)) {
+      return { error: t.auth.validation.vatInvalidProfile, field: "vatNumber", values };
+    }
+
     const result = await mutate(
       UpdateCustomerMutation,
       {
@@ -75,7 +96,7 @@ export async function updateCustomerAction(
           firstName,
           lastName,
           customFields: {
-            vatNumber,
+            vatNumber: vatChanged ? toStoredVatNumber(vatNumber, country) : vatNumber,
             company,
           },
         },
@@ -86,13 +107,13 @@ export async function updateCustomerAction(
     const updateResult = result.data.updateCustomer;
 
     if (!updateResult || !updateResult.id) {
-      return { error: t.account.profile.profileUpdateFailed };
+      return { error: t.account.profile.profileUpdateFailed, values };
     }
 
     revalidatePath("/[locale]/account/profile", "page");
     return { success: true };
   } catch {
-    return { error: t.common.unexpectedError };
+    return { error: t.common.unexpectedError, values };
   }
 }
 

@@ -4,8 +4,8 @@ import { useActionState, useEffect } from "react";
 import { updatePasswordAction } from "@/features/account/services/profile.actions";
 import {
   Button,
-  Input,
   Label,
+  PasswordInput,
   Card,
   CardContent,
   CardDescription,
@@ -38,10 +38,9 @@ export function ChangePasswordForm() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="currentPassword">{t.currentPassword}</Label>
-            <Input
+            <PasswordInput
               id="currentPassword"
               name="currentPassword"
-              type="password"
               placeholder="••••••••"
               required
               disabled={isPending}
@@ -49,10 +48,10 @@ export function ChangePasswordForm() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="newPassword">{auth.newPassword}</Label>
-            <Input
+            <PasswordInput
               id="newPassword"
               name="newPassword"
-              type="password"
+              autoComplete="new-password"
               placeholder="••••••••"
               required
               disabled={isPending}
@@ -60,10 +59,10 @@ export function ChangePasswordForm() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">{t.confirmNewPassword}</Label>
-            <Input
+            <PasswordInput
               id="confirmPassword"
               name="confirmPassword"
-              type="password"
+              autoComplete="new-password"
               placeholder="••••••••"
               required
               disabled={isPending}

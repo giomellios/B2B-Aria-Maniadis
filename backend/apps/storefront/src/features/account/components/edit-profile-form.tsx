@@ -31,6 +31,7 @@ export function EditProfileForm({ customer, customFields }: EditProfileFormProps
   useUnstickRefresh(isPending);
   const { account, auth, common } = useT();
   const t = account.profile;
+  const vatError = state?.field === "vatNumber" ? state.error : undefined;
 
   useEffect(() => {
     if (state?.success) {
@@ -54,7 +55,7 @@ export function EditProfileForm({ customer, customFields }: EditProfileFormProps
               name="firstName"
               type="text"
               placeholder={auth.firstNamePlaceholder}
-              defaultValue={customer?.firstName || ""}
+              defaultValue={state?.values?.firstName ?? customer?.firstName ?? ""}
               required
               disabled={isPending}
             />
@@ -66,7 +67,7 @@ export function EditProfileForm({ customer, customFields }: EditProfileFormProps
               name="lastName"
               type="text"
               placeholder={auth.lastNamePlaceholder}
-              defaultValue={customer?.lastName || ""}
+              defaultValue={state?.values?.lastName ?? customer?.lastName ?? ""}
               required
               disabled={isPending}
             />
@@ -77,10 +78,17 @@ export function EditProfileForm({ customer, customFields }: EditProfileFormProps
               id="vatNumber"
               name="vatNumber"
               type="text"
-              defaultValue={customFields.vatNumber}
+              defaultValue={state?.values?.vatNumber ?? customFields.vatNumber}
+              aria-invalid={vatError ? true : undefined}
+              aria-describedby={vatError ? "vatNumber-error" : undefined}
               required
               disabled={isPending}
             />
+            {vatError && (
+              <p id="vatNumber-error" role="alert" className="text-sm text-destructive">
+                {vatError}
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="company">{auth.company}</Label>
@@ -88,12 +96,12 @@ export function EditProfileForm({ customer, customFields }: EditProfileFormProps
               id="company"
               name="company"
               type="text"
-              defaultValue={customFields.company}
+              defaultValue={state?.values?.company ?? customFields.company}
               required
               disabled={isPending}
             />
           </div>
-          {state?.error && (
+          {state?.error && !vatError && (
             <div role="alert" className="text-sm text-destructive">
               {state.error}
             </div>
