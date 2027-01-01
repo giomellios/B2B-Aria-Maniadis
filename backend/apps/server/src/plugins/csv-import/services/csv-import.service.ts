@@ -59,7 +59,7 @@ interface ProductGroup {
   variants: Array<{
     color: string;
     characteristic: string;
-    priceWithTax: number;
+    netPrice: number;
     quantity: number;
   }>;
 }
@@ -73,7 +73,7 @@ interface WantedVariant {
 }
 
 type Delta = Omit<ImportResult, "errors">;
-type PriceConverter = (priceWithTax: number) => number;
+type PriceConverter = (netPrice: number) => number;
 
 interface OptionDimension {
   /** Prefix of the product's own group: "<prefix><product slug>". */
@@ -573,15 +573,16 @@ export class CsvImportService implements OnModuleInit {
   }
 
   /**
-   * The CSV contains prices WITH tax. Vendure stores variant prices as entered, interpreted according
-   * to the channel's "prices include tax" setting — so convert to net prices when that setting is off.
+   * The CSV contains wholesale prices WITHOUT tax. Vendure stores variant prices as entered,
+   * interpreted according to the channel's "prices include tax" setting, which is off for this shop,
+   * so they are stored as they are. Tax is added only if that setting is ever turned on.
    */
   private async getPriceConverter(
     ctx: RequestContext,
     result: ImportResult
   ): Promise<PriceConverter> {
-    if (ctx.channel.pricesIncludeTax) {
-      return (gross) => gross;
+    if (!ctx.channel.pricesIncludeTax) {
+      return (net) => net;
     }
     const zoneId = ctx.channel.defaultTaxZone?.id;
     const taxCategory = (await this.taxCategoryService.findAll(ctx)).items.find((c) => c.isDefault);
@@ -589,10 +590,10 @@ export class CsvImportService implements OnModuleInit {
       result.errors.push(
         "Το κανάλι δεν έχει προεπιλεγμένη ζώνη φόρου ή κατηγορία φόρου — οι τιμές αποθηκεύτηκαν όπως είναι στο CSV."
       );
-      return (gross) => gross;
+      return (net) => net;
     }
     const taxRate = await this.taxRateService.getApplicableTaxRate(ctx, zoneId, taxCategory);
-    return (gross) => Math.round(taxRate.netPriceOf(gross));
+    return (net) => Math.round(taxRate.grossPriceOf(net));
   }
 }
 
@@ -612,7 +613,7 @@ function groupRowsByProduct(rows: CsvRow[]): ProductGroup[] {
     group.variants.push({
       color: row.color,
       characteristic: row.characteristic,
-      priceWithTax: row.priceWithTax,
+      netPrice: row.netPrice,
       quantity: row.quantity,
     });
   }
@@ -640,7 +641,7 @@ function toWantedVariants(group: ProductGroup, toStoredPrice: PriceConverter): W
       sku,
       color: v.color,
       characteristic: v.characteristic,
-      price: toStoredPrice(v.priceWithTax),
+      price: toStoredPrice(v.netPrice),
       stockOnHand: v.quantity,
     });
   });
