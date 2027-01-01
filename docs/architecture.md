@@ -17,7 +17,7 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
 | Auth | `requireVerification: true`, bearer + cookie tokens, superadmin from `SUPERADMIN_USERNAME/PASSWORD`. Shop login uses `ApprovalAwareNativeAuthenticationStrategy`; the "verify your email" email is disabled. |
 | Customer custom fields | `vatNumber`, `company` (in `vendure-config.ts`, editable by the customer in the storefront profile — intentional) and `approved` (readonly, admin-only, from customer-approval). |
 | Payments / shipping | `checkout-options`: **bank deposit** (`bank-transfer`) and **cash on delivery** (`cash-on-delivery`), both offline handlers that leave the payment *Authorized* (admin settles it in the Dashboard); shipping **ΕΛΤΑ / SPEEDEX / Μεταφορική**. `dummyPaymentHandler` still registered, its method disabled. |
-| Email | Dev: files + `/mailbox`. Elsewhere: SMTP when `SMTP_HOST` is set, otherwise none. Links use `STOREFRONT_URL`. Env vars typed in `src/environment.d.ts`. |
+| Email | Dev: files + `/mailbox`. Elsewhere: SMTP when `SMTP_HOST` is set, otherwise none. Links and the logo use `STOREFRONT_URL`. Password reset and email change are Greek or English, by the language of the page (`account-email-handlers.ts`). Env vars: typed in `src/environment.d.ts`, listed in `.env.example`. |
 | Migrations | `src/migrations/`. Dev (`APP_ENV=dev`) uses `synchronize: true` and runs no migrations; outside dev `src/index.ts` runs `runMigrations` before bootstrap. `1790605810464-vendure-3-7-3-upgrade.ts` = 3.5.3→3.7.3 upgrade; the first migration uses `IF NOT EXISTS` so it's safe on DBs created by `synchronize`. |
 
 ## Custom plugins (`src/plugins/`)

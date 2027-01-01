@@ -23,6 +23,7 @@ import { CustomerApprovalPlugin } from "./plugins/customer-approval/customer-app
 import { RootRedirectPlugin } from "./plugins/root-redirect/root-redirect.plugin";
 import { TranslationSyncPlugin } from "./plugins/translation-sync/translation-sync.plugin";
 import { CsvImportPlugin } from "./plugins/csv-import/csv-import.plugin";
+import { localizeAccountEmails } from "./plugins/customer-approval/account-email-handlers";
 import { B2BPostgresSearchStrategy } from "./plugins/search/b2b-search-strategy";
 import { B2BSearchPlugin } from "./plugins/search/b2b-search.plugin";
 import { CategoryFiltersPlugin } from "./plugins/category-filters/category-filters.plugin";
@@ -67,6 +68,8 @@ const STOREFRONT_URL = (process.env.STOREFRONT_URL?.trim() || "http://localhost:
   ""
 );
 const emailTemplateVars = {
+  // Logo and links in the shared email header.
+  storefrontUrl: STOREFRONT_URL,
   fromAddress: process.env.EMAIL_FROM?.trim() || '"ARIA Bags & Hats" <noreply@example.com>',
   verifyEmailAddressUrl: `${STOREFRONT_URL}/verify`,
   passwordResetUrl: `${STOREFRONT_URL}/reset-password`,
@@ -78,10 +81,16 @@ const emailHandlers = defaultEmailHandlers.filter((h) => h !== emailVerification
 const emailTemplateLoader = new FileBasedTemplateLoader(
   path.join(__dirname, "../static/email/templates")
 );
+localizeAccountEmails();
 
 if (!IS_DEV && !IS_WORKER && !process.env.SMTP_HOST) {
   console.warn(
     "[vendure-config] SMTP_HOST is not set: emails (password reset, order confirmation) will NOT be sent."
+  );
+}
+if (!IS_DEV && !IS_WORKER && !process.env.STOREFRONT_URL?.trim()) {
+  console.warn(
+    "[vendure-config] STOREFRONT_URL is not set: links and the logo in emails will point to http://localhost:3001."
   );
 }
 
