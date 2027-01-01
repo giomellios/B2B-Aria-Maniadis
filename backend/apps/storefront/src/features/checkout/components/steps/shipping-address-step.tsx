@@ -293,11 +293,11 @@ export default function ShippingAddressStep({ onComplete }: ShippingAddressStepP
           <h3 className="font-semibold">{a.selectSaved}</h3>
           <RadioGroup value={selectedAddressId || ""} onValueChange={setSelectedAddressId}>
             {addresses.map((address) => (
-              <div key={address.id} className="flex items-start space-x-3">
+              <div key={address.id} className="flex min-w-0 items-start space-x-3">
                 <RadioGroupItem value={address.id} id={address.id} className="mt-1" />
-                <Label htmlFor={address.id} className="flex-1 cursor-pointer">
-                  <Card className="p-4">
-                    <div className="leading-tight space-y-0">
+                <Label htmlFor={address.id} className="min-w-0 flex-1 cursor-pointer">
+                  <Card className="min-w-0 p-4">
+                    <div className="leading-tight space-y-0 wrap-anywhere">
                       <p className="font-medium">{address.fullName}</p>
                       {address.company && (
                         <p className="text-sm text-muted-foreground">{address.company}</p>
@@ -332,11 +332,11 @@ export default function ShippingAddressStep({ onComplete }: ShippingAddressStepP
             </label>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <Button
               onClick={handleSelectExistingAddress}
               disabled={!selectedAddressId || loading}
-              className="flex-1"
+              className="max-sm:h-auto max-sm:min-h-10 max-sm:whitespace-normal sm:flex-1"
             >
               {loading && <Spinner className="mr-2 h-4 w-4 animate-spin" />}
               {a.continueWithSelected}

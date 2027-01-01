@@ -47,28 +47,14 @@ export const GetCustomerOrdersQuery = graphql(`
           createdAt
           orderPlacedAt
           updatedAt
+          payments {
+            id
+            method
+            state
+          }
           lines {
             id
-            customFields {
-              comment
-            }
             quantity
-            productVariant {
-              id
-              name
-              featuredAsset {
-                id
-                preview
-              }
-              product {
-                id
-                name
-                featuredAsset {
-                  id
-                  preview
-                }
-              }
-            }
           }
         }
       }
@@ -96,15 +82,10 @@ export const GetLastOrderQuery = graphql(`
           totalQuantity
           totalWithTax
           currencyCode
-          lines {
+          payments {
             id
-            quantity
-            customFields {
-              comment
-            }
-            productVariant {
-              id
-            }
+            method
+            state
           }
         }
       }

@@ -63,3 +63,29 @@ export const ProductByCodeQuery = graphql(`
     }
   }
 `);
+
+/** The lines of a past order, to put them in the cart again. */
+export const OrderAgainQuery = graphql(`
+  query OrderAgain($code: String!) {
+    orderByCode(code: $code) {
+      id
+      state
+      lines {
+        id
+        quantity
+        orderPlacedQuantity
+        customFields {
+          comment
+        }
+        productVariant {
+          id
+          sku
+          product {
+            id
+            name
+          }
+        }
+      }
+    }
+  }
+`);

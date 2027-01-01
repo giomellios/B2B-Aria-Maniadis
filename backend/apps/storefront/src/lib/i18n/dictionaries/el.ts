@@ -686,7 +686,12 @@ export const el: Dictionary = {
       againAdding: "Προσθήκη…",
       againDone: (pieces: number) =>
         `${pieces} ${pieces === 1 ? "τεμάχιο προστέθηκε" : "τεμάχια προστέθηκαν"} στο καλάθι`,
-      againPartial: "Κάποιες γραμμές δεν είναι πλέον διαθέσιμες",
+      againSome: (added: number, asked: number) =>
+        `Προστέθηκαν ${added} από τα ${asked} τεμάχια της παλιάς παραγγελίας`,
+      againNone: "Κανένα προϊόν δεν προστέθηκε στο καλάθι",
+      againUnavailable: "Δεν προστέθηκε. Ίσως δεν είναι πλέον διαθέσιμο.",
+      againError: "Η παραγγελία δεν επαναλήφθηκε. Δοκιμάστε ξανά.",
+      againMore: (n: number) => `και ${n} ακόμη`,
       pieces: (n: number) => `${n} ${n === 1 ? "τεμάχιο" : "τεμάχια"}`,
       title: "Οι παραγγελίες μου",
       empty: "Δεν έχετε κάνει ακόμη καμία παραγγελία.",
@@ -722,6 +727,22 @@ export const el: Dictionary = {
       amount: "Ποσό",
       status: "Κατάσταση",
       transactionId: "Κωδικός συναλλαγής",
+      paymentMethods: {
+        "bank-transfer": "Κατάθεση σε τράπεζα",
+        "cash-on-delivery": "Αντικαταβολή",
+      },
+      awaitingPayment: {
+        "bank-transfer": "Αναμονή κατάθεσης",
+        "cash-on-delivery": "Πληρωμή κατά την παράδοση",
+      },
+      paymentStates: {
+        Created: "Σε εξέλιξη",
+        Authorized: "Αναμονή πληρωμής",
+        Settled: "Εξοφλήθηκε",
+        Declined: "Απορρίφθηκε",
+        Cancelled: "Ακυρώθηκε",
+        Error: "Σφάλμα πληρωμής",
+      },
       shippingMethod: "Τρόπος αποστολής",
       print: {
         button: "Εκτύπωση / Αποθήκευση PDF",
@@ -804,7 +825,7 @@ export const el: Dictionary = {
   orderStatus: {
     AddingItems: "Σε εξέλιξη",
     ArrangingPayment: "Αναμονή πληρωμής",
-    PaymentAuthorized: "Εγκεκριμένη πληρωμή",
+    PaymentAuthorized: "Η παραγγελία ελήφθη",
     PaymentSettled: "Εξοφλημένη",
     PartiallyShipped: "Μερικώς απεσταλμένη",
     Shipped: "Απεστάλη",
