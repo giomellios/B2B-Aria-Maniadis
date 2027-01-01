@@ -50,6 +50,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     rootParams: true,
+    // app/global-not-found.tsx: 404 page for addresses that match no route
+    globalNotFound: true,
   },
 };
 

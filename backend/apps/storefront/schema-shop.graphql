@@ -1109,6 +1109,11 @@ input SearchInput {
   inStock: Boolean
 
   """
+  Only return variants whose price without tax lies within the range (inclusive).
+  """
+  priceRange: SearchPriceRangeInput
+
+  """
   Only return variants whose price with tax lies within the range (inclusive).
   """
   priceRangeWithTax: SearchPriceRangeInput
@@ -3717,9 +3722,7 @@ input AddItemInput {
   customFields: OrderLineCustomFieldsInput
 }
 
-"""
-Price bounds in minor units (cents), tax included. Either bound may be omitted.
-"""
+"""Price bounds in minor units (cents). Either bound may be omitted."""
 input SearchPriceRangeInput {
   min: Int
   max: Int

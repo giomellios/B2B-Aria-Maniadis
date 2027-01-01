@@ -42,7 +42,7 @@ import {
   MAX_CSV_BYTES,
 } from "../constants";
 import { cleanForSku, parseCsvBuffer, slugify } from "../csv-parser";
-import { detectDestinations } from "../destinations";
+import { detectDestinations, isSameDestination } from "../destinations";
 import { CsvImportJobData, CsvRow, ImportResult } from "../types";
 
 export interface CsvImportJobInfo {
@@ -59,7 +59,7 @@ interface ProductGroup {
   variants: Array<{
     color: string;
     characteristic: string;
-    priceWithTax: number;
+    netPrice: number;
     quantity: number;
   }>;
 }
@@ -73,7 +73,7 @@ interface WantedVariant {
 }
 
 type Delta = Omit<ImportResult, "errors">;
-type PriceConverter = (priceWithTax: number) => number;
+type PriceConverter = (netPrice: number) => number;
 
 interface OptionDimension {
   /** Prefix of the product's own group: "<prefix><product slug>". */
@@ -474,11 +474,15 @@ export class CsvImportService implements OnModuleInit {
     }
   }
 
-  /** Finds or creates a facet and the given values (matched by code). Returns value ids by code. */
-  private async ensureFacetValues(
+  /**
+   * Finds or creates a facet and the given values. Values are matched by code, then by `isSame` when
+   * given (for values an admin may have created under another code). Returns value ids by wanted code.
+   */
+  private async ensureFacetValues<T extends { code: string; name: { el: string; en: string } }>(
     ctx: RequestContext,
     facetDef: { code: string; name: { el: string; en: string } },
-    values: Array<{ code: string; name: { el: string; en: string } }>
+    values: T[],
+    isSame?: (wanted: T, existing: { code: string; names: string[] }) => boolean
   ): Promise<Map<string, ID>> {
     let facet: Facet | undefined = await this.facetService.findByCode(
       ctx,
@@ -498,6 +502,15 @@ export class CsvImportService implements OnModuleInit {
     const idByCode = new Map<string, ID>((facet.values ?? []).map((fv) => [fv.code, fv.id]));
     for (const value of values) {
       if (!value.code || idByCode.has(value.code)) {
+        continue;
+      }
+      const existing =
+        isSame &&
+        facet.values?.find((fv) =>
+          isSame(value, { code: fv.code, names: fv.translations.map((t) => t.name) })
+        );
+      if (existing) {
+        idByCode.set(value.code, existing.id);
         continue;
       }
       const created = await this.facetValueService.create(ctx, facet, {
@@ -526,7 +539,8 @@ export class CsvImportService implements OnModuleInit {
       ? await this.ensureFacetValues(
           ctx,
           { code: DESTINATION_FACET_CODE, name: { el: "Προορισμός", en: "Destination" } },
-          destinations
+          destinations,
+          isSameDestination
         )
       : new Map<string, ID>();
     const tagIds = destinations
@@ -559,15 +573,16 @@ export class CsvImportService implements OnModuleInit {
   }
 
   /**
-   * The CSV contains prices WITH tax. Vendure stores variant prices as entered, interpreted according
-   * to the channel's "prices include tax" setting — so convert to net prices when that setting is off.
+   * The CSV contains wholesale prices WITHOUT tax. Vendure stores variant prices as entered,
+   * interpreted according to the channel's "prices include tax" setting, which is off for this shop,
+   * so they are stored as they are. Tax is added only if that setting is ever turned on.
    */
   private async getPriceConverter(
     ctx: RequestContext,
     result: ImportResult
   ): Promise<PriceConverter> {
-    if (ctx.channel.pricesIncludeTax) {
-      return (gross) => gross;
+    if (!ctx.channel.pricesIncludeTax) {
+      return (net) => net;
     }
     const zoneId = ctx.channel.defaultTaxZone?.id;
     const taxCategory = (await this.taxCategoryService.findAll(ctx)).items.find((c) => c.isDefault);
@@ -575,10 +590,10 @@ export class CsvImportService implements OnModuleInit {
       result.errors.push(
         "Το κανάλι δεν έχει προεπιλεγμένη ζώνη φόρου ή κατηγορία φόρου — οι τιμές αποθηκεύτηκαν όπως είναι στο CSV."
       );
-      return (gross) => gross;
+      return (net) => net;
     }
     const taxRate = await this.taxRateService.getApplicableTaxRate(ctx, zoneId, taxCategory);
-    return (gross) => Math.round(taxRate.netPriceOf(gross));
+    return (net) => Math.round(taxRate.grossPriceOf(net));
   }
 }
 
@@ -598,7 +613,7 @@ function groupRowsByProduct(rows: CsvRow[]): ProductGroup[] {
     group.variants.push({
       color: row.color,
       characteristic: row.characteristic,
-      priceWithTax: row.priceWithTax,
+      netPrice: row.netPrice,
       quantity: row.quantity,
     });
   }
@@ -626,7 +641,7 @@ function toWantedVariants(group: ProductGroup, toStoredPrice: PriceConverter): W
       sku,
       color: v.color,
       characteristic: v.characteristic,
-      price: toStoredPrice(v.priceWithTax),
+      price: toStoredPrice(v.netPrice),
       stockOnHand: v.quantity,
     });
   });

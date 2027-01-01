@@ -1,24 +1,33 @@
-{{> header title="Forgotten password reset" }}
+{{#if isEnglish}}{{> header title="Reset your password" }}{{else}}{{> header title="Επαναφορά κωδικού" }}{{/if}}
 
-<mj-section background-color="#fafafa">
+<mj-section background-color="#ffffff" padding="32px 24px">
     <mj-column>
-        <mj-text color="#525252">
-            Someone requested a new password for your account.
+        <mj-text font-size="20px" font-weight="600" line-height="28px" padding="0 0 12px 0">
+            {{#if isEnglish}}Reset your password{{else}}Επαναφορά κωδικού{{/if}}
         </mj-text>
 
-        <mj-button font-family="Helvetica"
-                   background-color="#f45e43"
-                   color="white"
-                   href="{{ passwordResetUrl }}?token={{ passwordResetToken }}">
-            Reset password
+        <mj-text padding="0 0 24px 0">
+            {{#if isEnglish}}
+            Someone requested a new password for your account. Choose a new one using the button
+            below. The link is valid for 7 days.
+            {{else}}
+            Ζητήθηκε νέος κωδικός για τον λογαριασμό σας. Ορίστε τον με το παρακάτω κουμπί.
+            Ο σύνδεσμος ισχύει για 7 ημέρες.
+            {{/if}}
+        </mj-text>
+
+        <mj-button href="{{ passwordResetUrl }}?token={{ passwordResetToken }}" align="left" padding="0">
+            {{#if isEnglish}}Choose a new password{{else}}Ορισμός νέου κωδικού{{/if}}
         </mj-button>
 
-        <mj-text color="#525252">
-        If you didn't make this request then you can safely ignore this email - nothing has been changed on your account.
+        <mj-text color="#6b645c" font-size="13px" line-height="20px" padding="24px 0 0 0">
+            {{#if isEnglish}}
+            If you didn&rsquo;t ask for this, you can ignore this email. Your password stays the same.
+            {{else}}
+            Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email. Ο κωδικός σας δεν αλλάζει.
+            {{/if}}
         </mj-text>
-
     </mj-column>
 </mj-section>
-
 
 {{> footer }}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getT } from "@/lib/i18n/server";
 import { getAddressBook } from "@/features/account/server";
+import { requireActiveCustomer } from "@/features/auth/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -11,6 +12,7 @@ import { AddressesClient } from "@/features/account";
 
 export default async function AddressesPage() {
   await connection();
+  await requireActiveCustomer("/account/addresses");
 
   const [{ addresses, countries }, dict] = await Promise.all([getAddressBook(), getT()]);
   const t = dict.account.addresses;

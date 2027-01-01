@@ -123,7 +123,7 @@ export const el: Dictionary = {
       page: "σελ. {from}",
       designs: (n: number) => `${n} ${n === 1 ? "σχέδιο" : "σχέδια"} online`,
       seeAll: "Όλα για {name}",
-      searchFor: "Αναζήτηση {name}",
+      inCatalogue: "{name} στον κατάλογο 2026",
       islandsTitle: "Καπέλα ανά νησί",
       browse: "Δείτε τον κατάλογο",
       myOrders: "Οι παραγγελίες μου",
@@ -818,6 +818,12 @@ export const el: Dictionary = {
     title: "Η σελίδα δεν βρέθηκε",
     text: "Η σελίδα που ψάχνετε δεν υπάρχει ή έχει μετακινηθεί.",
     back: "Επιστροφή στο κατάστημα",
+  },
+
+  errorPage: {
+    title: "Κάτι πήγε στραβά",
+    text: "Η σελίδα δεν μπόρεσε να φορτώσει. Δοκιμάστε ξανά σε λίγο.",
+    retry: "Δοκιμάστε ξανά",
   },
 
   a11y: {

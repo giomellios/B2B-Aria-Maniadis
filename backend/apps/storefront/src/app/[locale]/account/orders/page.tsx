@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { localizePath } from "@/lib/i18n/config";
-import { localeRedirect } from "@/lib/i18n/redirect";
+import { requireActiveCustomer } from "@/features/auth/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -38,6 +38,8 @@ export default async function OrdersPage(props: PageProps<"/[locale]/account/ord
   const pageParam = searchParams.page;
   const currentPage = parseInt(Array.isArray(pageParam) ? pageParam[0] : pageParam || "1", 10);
   const skip = (currentPage - 1) * ITEMS_PER_PAGE;
+  const returnTo = currentPage > 1 ? `/account/orders?page=${currentPage}` : "/account/orders";
+  await requireActiveCustomer(returnTo);
 
   const [activeCustomer, locale, dict] = await Promise.all([
     getCustomerOrders({ take: ITEMS_PER_PAGE, skip }),
@@ -47,12 +49,8 @@ export default async function OrdersPage(props: PageProps<"/[locale]/account/ord
   const t = dict.account.orders;
   const pageHref = (page: number) => localizePath(`/account/orders?page=${page}`, locale);
 
-  if (!activeCustomer) {
-    return localeRedirect("/sign-in");
-  }
-
-  const orders = activeCustomer.orders.items;
-  const totalItems = activeCustomer.orders.totalItems;
+  const orders = activeCustomer?.orders.items ?? [];
+  const totalItems = activeCustomer?.orders.totalItems ?? 0;
   const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
 
   return (
