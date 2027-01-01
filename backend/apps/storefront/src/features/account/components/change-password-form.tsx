@@ -41,7 +41,6 @@ export function ChangePasswordForm() {
             <PasswordInput
               id="currentPassword"
               name="currentPassword"
-              placeholder="••••••••"
               required
               disabled={isPending}
             />
@@ -52,7 +51,6 @@ export function ChangePasswordForm() {
               id="newPassword"
               name="newPassword"
               autoComplete="new-password"
-              placeholder="••••••••"
               required
               disabled={isPending}
             />
@@ -63,7 +61,6 @@ export function ChangePasswordForm() {
               id="confirmPassword"
               name="confirmPassword"
               autoComplete="new-password"
-              placeholder="••••••••"
               required
               disabled={isPending}
             />

@@ -33,7 +33,9 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{t.reset.invalidTitle}</CardTitle>
+          <CardTitle>
+            <h1>{t.reset.invalidTitle}</h1>
+          </CardTitle>
           <CardDescription>{t.reset.invalidText}</CardDescription>
         </CardHeader>
         <CardFooter>
@@ -50,7 +52,9 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t.reset.title}</CardTitle>
+        <CardTitle>
+          <h1>{t.reset.title}</h1>
+        </CardTitle>
         <CardDescription>{t.reset.text}</CardDescription>
       </CardHeader>
       <form action={formAction}>
@@ -62,7 +66,6 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
               id="password"
               name="password"
               autoComplete="new-password"
-              placeholder="••••••••"
               required
               disabled={isPending}
             />
@@ -73,7 +76,6 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
               id="confirmPassword"
               name="confirmPassword"
               autoComplete="new-password"
-              placeholder="••••••••"
               required
               disabled={isPending}
             />

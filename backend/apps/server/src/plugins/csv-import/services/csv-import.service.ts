@@ -91,7 +91,7 @@ const DIMENSIONS: OptionDimension[] = [
   {
     prefix: COLOR_GROUP_PREFIX,
     legacySharedCode: LEGACY_SHARED_COLOR_GROUP_CODE,
-    name: { el: "Χρώμα", en: "Color" },
+    name: { el: "Χρώμα", en: "Colour" },
     facetCode: COLOR_FACET_CODE,
     facetName: { el: "Χρώμα", en: "Colour" },
     valueOf: (v) => v.color,

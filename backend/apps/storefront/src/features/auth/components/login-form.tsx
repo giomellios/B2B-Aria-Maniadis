@@ -95,21 +95,21 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
               control={form.control}
               name="password"
               render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center justify-between">
-                    <FormLabel>{t.password}</FormLabel>
-                    <Link
-                      href="/forgot-password"
-                      className="text-muted-foreground hover:text-primary text-sm"
-                    >
-                      {t.signIn.forgot}
-                    </Link>
+                <FormItem className="grid-cols-[1fr_auto] items-center">
+                  <FormLabel>{t.password}</FormLabel>
+                  <div className="col-span-2 row-start-2">
+                    <FormControl>
+                      <PasswordInput disabled={isPending} {...field} />
+                    </FormControl>
                   </div>
-
-                  <FormControl>
-                    <PasswordInput placeholder="••••••••" disabled={isPending} {...field} />
-                  </FormControl>
-                  <FormMessage />
+                  {/* Shown beside the label, but after the field in the page, so Tab goes there next */}
+                  <Link
+                    href="/forgot-password"
+                    className="col-start-2 row-start-1 text-muted-foreground hover:text-primary text-sm"
+                  >
+                    {t.signIn.forgot}
+                  </Link>
+                  <FormMessage className="col-span-2" />
                 </FormItem>
               )}
             />

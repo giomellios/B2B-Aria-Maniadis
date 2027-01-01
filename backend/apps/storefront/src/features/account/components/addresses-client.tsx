@@ -157,7 +157,10 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
         <Card>
           <CardContent className="py-12 text-center">
             <p className="text-muted-foreground mb-4">{t.none}</p>
-            <Button onClick={handleAddNew}>
+            <Button
+              onClick={handleAddNew}
+              className="h-auto min-h-10 max-w-full shrink whitespace-normal"
+            >
               <Plus className="mr-2 h-4 w-4" />
               {t.addFirst}
             </Button>

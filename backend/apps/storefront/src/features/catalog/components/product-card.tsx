@@ -91,7 +91,10 @@ export function ProductCard({
               )
             ) : product.price.__typename === "SinglePrice" ? (
               <Price value={product.price.value} currencyCode={product.currencyCode} />
-            ) : null}
+            ) : null}{" "}
+            <span className="whitespace-nowrap text-xs font-normal text-muted-foreground">
+              <Msg k="common.exclVat" />
+            </span>
           </p>
         </Suspense>
       </div>

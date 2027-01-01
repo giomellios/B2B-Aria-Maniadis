@@ -3,14 +3,19 @@ import { ProductCard } from "@/features/catalog/components/product-card";
 import { QuickAdd } from "@/features/catalog/components/quick-add";
 import { catalogueCode } from "@/features/catalog/utils/catalogue-code";
 import { Pagination } from "@/components/shared/pagination";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getT } from "@/lib/i18n/server";
 import { SortDropdown } from "@/features/catalog/components/sort-dropdown";
-import { ListingViewControls, LoadMore } from "@/features/catalog/components/listing-controls";
+import {
+  FirstPageLink,
+  ListingViewControls,
+  LoadMore,
+} from "@/features/catalog/components/listing-controls";
 import { SearchProductsQuery } from "@/features/catalog/services/queries";
 import { ProductCardFragment } from "@/features/catalog/services/fragments";
 import { getProductCardImageFallbacks } from "@/features/catalog/services/product-card-images.service";
 import { getAuthToken } from "@/lib/api/auth-token";
-import { getListingView } from "@/features/catalog/utils/search-helpers";
+import { getListingView, parseSearchFilters } from "@/features/catalog/utils/search-helpers";
 import { cn } from "@/lib/utils";
 
 interface ProductGridProps {
@@ -19,6 +24,25 @@ interface ProductGridProps {
     token?: string;
   }>;
   searchParams: { [key: string]: string | string[] | undefined };
+}
+
+/** Why the list is empty: page past the end, filters, a search without results or no products. */
+function emptyState(
+  t: Dictionary["catalog"],
+  searchParams: ProductGridProps["searchParams"],
+  totalItems: number
+) {
+  if (totalItems > 0) return { title: t.pastEnd, hint: t.pastEndHint };
+  const filters = parseSearchFilters(searchParams);
+  if (
+    filters.facetValueIds.length ||
+    filters.categories.length ||
+    filters.price ||
+    filters.inStockOnly
+  ) {
+    return { title: t.noMatches, hint: t.noMatchesHint };
+  }
+  return { title: t.noResults, hint: searchParams.q ? t.noResultsHint : t.emptyHint };
 }
 
 export async function ProductGrid({ productDataPromise, searchParams }: ProductGridProps) {
@@ -40,12 +64,14 @@ export async function ProductGrid({ productDataPromise, searchParams }: ProductG
   );
 
   if (!searchResult.items.length) {
+    const empty = emptyState(t.catalog, searchParams, searchResult.totalItems);
     return (
       <div className="space-y-8">
         {toolbar}
         <div className="space-y-2 rounded-xl bg-card px-6 py-12">
-          <p className="text-2xl font-semibold text-foreground">{t.catalog.noMatches}</p>
-          <p className="text-sm text-muted-foreground">{t.catalog.noMatchesHint}</p>
+          <p className="text-2xl font-semibold text-foreground">{empty.title}</p>
+          <p className="text-sm text-muted-foreground">{empty.hint}</p>
+          {searchResult.totalItems > 0 && <FirstPageLink />}
         </div>
       </div>
     );
