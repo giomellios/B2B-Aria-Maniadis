@@ -23,6 +23,7 @@ export function pagesLabel(t: Dictionary, [from, to]: [number, number]) {
   return from === to ? format(t.home.hero.page, { from }) : format(t.home.hero.pages, { from, to });
 }
 
+/** An island's card: its products on the store, or its printed page when there are none to show. */
 function toSheetRun(
   run: CatalogueRun,
   locale: Locale,
@@ -37,8 +38,9 @@ function toSheetRun(
     count: destination ? t.home.hero.designs(destination.count) : undefined,
     href: destination
       ? `/search?facets=${encodeURIComponent(destination.filter)}`
-      : `/search?q=${encodeURIComponent(run.name.en)}`,
-    linkLabel: format(destination ? t.home.hero.seeAll : t.home.hero.searchFor, { name }),
+      : cataloguePageUrl(DIGITAL_CATALOGUE_URL, run.pages[0]),
+    external: !destination,
+    linkLabel: format(destination ? t.home.hero.seeAll : t.home.hero.inCatalogue, { name }),
     image: ISLAND_PHOTOS[run.code],
   };
 }
@@ -51,14 +53,30 @@ async function LiveIslandSheet() {
     getDestinations(locale, await getAuthToken()),
   ]);
   const runs = ISLAND_RUNS.map((run) => toSheetRun(run, locale, t, destinations[run.code]));
-  return <IslandSheet runs={runs} label={t.home.hero.sheetLabel} />;
+  return <IslandSheet runs={runs} label={t.home.hero.sheetLabel} withCounts />;
 }
 
-/** "Caps by island": heading and island cards. Product counts stream in for signed-in customers. */
-export async function IslandCards({ className }: { className?: string }) {
+/**
+ * "Caps by island": heading and island cards. Visitors get the printed catalogue pages (`static`);
+ * for signed-in customers the product counts and store links stream in (`live`), and `loading` is
+ * the same cards before that, with room kept for the counts.
+ */
+export async function IslandCards({
+  products,
+  className,
+}: {
+  products: "static" | "loading" | "live";
+  className?: string;
+}) {
   const [locale, t] = await Promise.all([getLocale(), getT()]);
   const hero = t.home.hero;
-  const runsWithoutCounts = ISLAND_RUNS.map((run) => toSheetRun(run, locale, t, undefined));
+  const sheet = (
+    <IslandSheet
+      runs={ISLAND_RUNS.map((run) => toSheetRun(run, locale, t, undefined))}
+      label={hero.sheetLabel}
+      withCounts={products !== "static"}
+    />
+  );
 
   return (
     <>
@@ -69,9 +87,13 @@ export async function IslandCards({ className }: { className?: string }) {
         <p className="text-base text-muted-foreground">{hero.pickIsland}</p>
       </div>
       <div className="mt-6">
-        <Suspense fallback={<IslandSheet runs={runsWithoutCounts} label={hero.sheetLabel} />}>
-          <LiveIslandSheet />
-        </Suspense>
+        {products === "live" ? (
+          <Suspense fallback={sheet}>
+            <LiveIslandSheet />
+          </Suspense>
+        ) : (
+          sheet
+        )}
       </div>
     </>
   );
@@ -165,7 +187,7 @@ export async function HomeHero() {
         </div>
       </div>
 
-      <IslandCards className="mt-16 md:mt-24" />
+      <IslandCards products="static" className="mt-16 md:mt-24" />
     </section>
   );
 }

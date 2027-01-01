@@ -121,7 +121,7 @@ export const en = {
       page: "p. {from}",
       designs: (n: number) => `${n} ${n === 1 ? "design" : "designs"} online`,
       seeAll: "See all {name}",
-      searchFor: "Search {name}",
+      inCatalogue: "{name} in the 2026 catalogue",
       islandsTitle: "Caps by island",
       browse: "Browse the catalogue",
       myOrders: "My orders",

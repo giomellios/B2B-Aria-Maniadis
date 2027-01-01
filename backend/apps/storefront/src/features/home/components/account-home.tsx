@@ -20,9 +20,10 @@ const PHONE_BUTTON = "max-sm:h-10 max-sm:px-3 max-sm:text-sm";
 /**
  * First screen for signed-in customers, who come to order: their last order, quick order by
  * catalogue code, the newest products and the island cards. The parts that need Vendure stream in
- * behind skeletons of the same size.
+ * behind skeletons of the same size. `loading` is the whole block before the session is confirmed:
+ * the same layout with skeletons only and no customer data.
  */
-export async function AccountHome() {
+export async function AccountHome({ loading = false }: { loading?: boolean }) {
   const t = await getT();
   const account = t.home.account;
 
@@ -54,9 +55,13 @@ export async function AccountHome() {
             <h2 id="last-order-title" className="text-xl font-semibold tracking-[-0.01em]">
               {account.lastOrder}
             </h2>
-            <Suspense fallback={<LastOrderSkeleton />}>
-              <LastOrder />
-            </Suspense>
+            {loading ? (
+              <LastOrderSkeleton />
+            ) : (
+              <Suspense fallback={<LastOrderSkeleton />}>
+                <LastOrder />
+              </Suspense>
+            )}
           </section>
           <section
             aria-labelledby="quick-order-title"
@@ -65,17 +70,24 @@ export async function AccountHome() {
             <h2 id="quick-order-title" className="mb-5 text-xl font-semibold tracking-[-0.01em]">
               {t.cart.quick.title}
             </h2>
-            <QuickOrder />
+            {/* Not usable while loading: a typed code would be lost when the real form arrives. */}
+            <div inert={loading}>
+              <QuickOrder />
+            </div>
           </section>
         </div>
       </section>
 
-      <Suspense fallback={<NewProductsSkeleton title={account.newProducts} />}>
-        <NewProducts title={account.newProducts} />
-      </Suspense>
+      {loading ? (
+        <NewProductsSkeleton title={account.newProducts} />
+      ) : (
+        <Suspense fallback={<NewProductsSkeleton title={account.newProducts} />}>
+          <NewProducts title={account.newProducts} />
+        </Suspense>
+      )}
 
       <section aria-label={t.home.hero.islandsTitle} className="frame">
-        <IslandCards />
+        <IslandCards products={loading ? "loading" : "live"} />
       </section>
     </>
   );
