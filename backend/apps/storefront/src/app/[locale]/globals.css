@@ -1,0 +1,354 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Not "inline", so the variables also exist at runtime (used in calc() in arbitrary values). */
+@theme {
+  /* Five sizes do the work: 14 small, 17 body, 24 lead, section heads, display. */
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5;
+  /* Height of the fixed header (navbar.tsx sets exactly this height). Pages offset their content by it. */
+  --spacing-header: 4.5rem;
+  /* Sticky elements sit this far from the top: header + 2rem. */
+  --spacing-sticky: 6.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-body);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-gold: var(--gold);
+  --color-field: var(--field);
+  --color-field-hover: var(--field-hover);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  /* One radius scale (shared): 4 small marks, 6 controls, 8 pictures, 12 cards and panels, 16 large panels. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  /* On-screen changes (one photo replacing another) */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/*
+ * Direction "contact sheet": warm black ground, white ink, one gold accent for the single
+ * main action of a screen. Product photographs are the only other colour on the page.
+ * The light theme keeps the same roles on a neutral stone ground.
+ */
+:root {
+  --radius: 0.375rem;
+  --background: #f3f1ee;
+  --foreground: #14110e;
+  --card: #e9e6e1;
+  --card-foreground: #14110e;
+  --popover: #ffffff;
+  --popover-foreground: #14110e;
+  --primary: #14110e;
+  --primary-foreground: #f3f1ee;
+  --secondary: #e9e6e1;
+  --secondary-foreground: #14110e;
+  --muted: #e9e6e1;
+  --muted-foreground: #5c5750;
+  --accent: #e0dcd5;
+  --accent-foreground: #14110e;
+  --gold: #856622;
+  --field: #ffffff;
+  --field-hover: #fbfaf8;
+  --gold-foreground: #ffffff;
+  --destructive: #b3261e;
+  --success: #2f7a4a;
+  --border: #d9d5ce;
+  --input: #cbc6be;
+  --ring: #856622;
+  --chart-1: #14110e;
+  --chart-2: #5c5750;
+  --chart-3: #856622;
+  --chart-4: #b5b0a8;
+  --chart-5: #d9d5ce;
+  --sidebar: #e9e6e1;
+  --sidebar-foreground: #14110e;
+  --sidebar-primary: #14110e;
+  --sidebar-primary-foreground: #f3f1ee;
+  --sidebar-accent: #e0dcd5;
+  --sidebar-accent-foreground: #14110e;
+  --sidebar-border: #d9d5ce;
+  --sidebar-ring: #856622;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* Paper: black on white, A4 portrait. What each page prints is set with `print:` classes. */
+@page {
+  size: A4 portrait;
+  margin: 14mm;
+}
+@media print {
+  :root {
+    --background: #ffffff;
+    --foreground: #000000;
+    --muted-foreground: #333333;
+    --success: #000000;
+  }
+}
+
+@layer components {
+  /* The one page frame, used by the header, footer and every section of every page, so all
+     edges line up. Centered; the side margin grows with the screen (16px on phones, 64px on
+     wide screens) and the content stops widening at 1920px. */
+  .frame {
+    width: 100%;
+    max-width: 120rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3.5vw, 4rem);
+  }
+
+  /* Small sentence-case label (form groups, table captions in app screens) */
+  .eyebrow {
+    @apply text-sm font-medium text-muted-foreground;
+  }
+
+  /* Headings: the one face, bold and tight */
+  .display {
+    @apply font-sans font-semibold tracking-[-0.02em] text-foreground;
+  }
+
+  /* Text link with an underline that draws in from the left */
+  .link-underline {
+    position: relative;
+  }
+  .link-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.35s var(--ease-out-quint);
+  }
+  .link-underline:hover::after,
+  .link-underline:focus-visible::after,
+  .link-underline[aria-current="page"]::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+/*
+ * Entrance (motion layer): first-screen parts (`data-reveal-load`) rise once on load; parts further down
+ * (`data-reveal`) are animated by components/shared/reveal-observer.tsx as they scroll in.
+ */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-load] {
+    animation: reveal 0.8s var(--ease-out-quint) both;
+    animation-delay: calc(var(--i, 0) * 80ms);
+  }
+}
+html[data-locale-switch] [data-reveal-load] {
+  animation: none !important;
+}
+
+/*
+ * Island showcase (home hero, features/home/components/island-showcase.tsx): the photos and names
+ * are stacked and crossfade; the bar under the active chip fills in 4s and, when it ends, the
+ * next island shows. Reduced motion: no zoom and no bar, so it never moves on by itself.
+ */
+.showcase-stack {
+  display: grid;
+}
+.showcase-stack > * {
+  grid-area: 1 / 1;
+}
+.showcase-slide {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 500ms var(--ease-in-out),
+    transform 500ms var(--ease-in-out);
+}
+.showcase-slide[data-active] {
+  opacity: 1;
+  transform: none;
+}
+@keyframes showcase-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.showcase-progress {
+  transform-origin: left;
+  animation: showcase-progress 4s linear forwards;
+}
+/* Phones: one row to swipe; wider screens: wrap */
+.showcase-chips {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+@media (min-width: 40rem) {
+  .showcase-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+.showcase-chip {
+  transition:
+    transform 140ms var(--ease-out-quint),
+    color 150ms ease;
+}
+.showcase-chip:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase-slide {
+    transform: none;
+  }
+  .showcase-progress {
+    display: none;
+  }
+}
+
+/*
+ * Product strip (home, features/home/components/product-strip.tsx): the track holds the photos
+ * twice and slides left by half its width, then starts again: a seamless loop at constant speed,
+ * so linear. Stops while hovered. Touch screens and reduced motion: no movement, swipe instead.
+ */
+.product-strip {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+.product-strip-track {
+  display: flex;
+  gap: 0.75rem;
+  width: max-content;
+  animation: product-strip 80s linear infinite;
+}
+.product-strip:hover .product-strip-track {
+  animation-play-state: paused;
+}
+@keyframes product-strip {
+  to {
+    transform: translateX(calc(-50% - 0.375rem));
+  }
+}
+.strip-tile {
+  position: relative;
+  flex: none;
+  width: clamp(10rem, 16vw, 15rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: #fff;
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .product-strip {
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    mask-image: none;
+    /* Same margin as .frame; scroll-padding so snapping keeps it */
+    padding-inline: clamp(1rem, 3.5vw, 4rem);
+    scroll-padding-inline: clamp(1rem, 3.5vw, 4rem);
+  }
+  .product-strip-track {
+    animation: none;
+  }
+  .product-strip-track > [aria-hidden="true"] {
+    display: none;
+  }
+  .strip-tile {
+    scroll-snap-align: start;
+  }
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A language switch remounts the page: fast-forward CSS entrance animations instead of
+   replaying them (the attribute is set by lib/i18n/locale-switch.ts). */
+html[data-locale-switch] .animate-in {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+}

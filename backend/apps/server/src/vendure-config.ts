@@ -7,15 +7,31 @@ import {
   VendureConfig,
   LanguageCode,
 } from "@vendure/core";
-import { defaultEmailHandlers, EmailPlugin, FileBasedTemplateLoader } from "@vendure/email-plugin";
+import {
+  defaultEmailHandlers,
+  EmailPlugin,
+  EmailPluginDevModeOptions,
+  EmailPluginOptions,
+  emailVerificationHandler,
+  FileBasedTemplateLoader,
+} from "@vendure/email-plugin";
 import { AssetServerPlugin, configureS3AssetStorage } from "@vendure/asset-server-plugin";
 import { DashboardPlugin } from "@vendure/dashboard/plugin";
 import { GraphiqlPlugin } from "@vendure/graphiql-plugin";
 import { GreekTranslationsPlugin } from "./plugins/greek-translations/greek-translations.plugin";
 import { CustomerApprovalPlugin } from "./plugins/customer-approval/customer-approval.plugin";
+import { localizeAccountEmails } from "./plugins/customer-approval/account-email-handlers";
+import { RootRedirectPlugin } from "./plugins/root-redirect/root-redirect.plugin";
 import { TranslationSyncPlugin } from "./plugins/translation-sync/translation-sync.plugin";
 import { CsvImportPlugin } from "./plugins/csv-import/csv-import.plugin";
 import { B2BPostgresSearchStrategy } from "./plugins/search/b2b-search-strategy";
+import { B2BSearchPlugin } from "./plugins/search/b2b-search.plugin";
+import { CategoryFiltersPlugin } from "./plugins/category-filters/category-filters.plugin";
+import { MembersOnlyPlugin } from "./plugins/members-only/members-only.plugin";
+import { FacetCommentsPlugin } from "./plugins/facet-comments/facet-comments.plugin";
+import { CheckoutOptionsPlugin } from "./plugins/checkout-options/checkout-options.plugin";
+import { OrderNotificationsPlugin } from "./plugins/order-notifications/order-notifications.plugin";
+import { ProductImageFilterPlugin } from "./plugins/product-image-filter/product-image-filter.plugin";
 import "dotenv/config";
 import path from "path";
 
@@ -23,21 +39,13 @@ const IS_DEV = process.env.APP_ENV === "dev";
 const IS_WORKER = process.env.VENDURE_ROLE === "worker";
 const serverPort = +process.env.PORT || 3000;
 const useS3AssetStorage = !IS_DEV;
-const assetUrlPrefix = process.env.ASSET_URL_PREFIX?.trim()
-  ? process.env.ASSET_URL_PREFIX!.endsWith("/")
-    ? process.env.ASSET_URL_PREFIX
-    : `${process.env.ASSET_URL_PREFIX}/`
-  : undefined;
-
-// Base URL of the Next.js storefront, used to build links in transactional emails.
-const storefrontUrl = (process.env.STOREFRONT_URL?.trim() || "http://localhost:3001").replace(
-  /\/+$/,
-  ""
-);
-
-if (!IS_DEV && !process.env.STOREFRONT_URL?.trim()) {
-  throw new Error("STOREFRONT_URL is required outside of dev so that email links resolve.");
-}
+const withTrailingSlash = (url?: string) =>
+  url?.trim() ? (url.trim().endsWith("/") ? url.trim() : `${url.trim()}/`) : undefined;
+const assetUrlPrefix = withTrailingSlash(process.env.ASSET_URL_PREFIX);
+// Local-only switches for running dev against a copy of production's schema
+// (backend/scripts/prodlike-db.sh). Unset = normal dev behaviour; ignored outside dev.
+const devSynchronize = process.env.DB_SYNCHRONIZE !== "false";
+const devAssetUrlPrefix = withTrailingSlash(process.env.DEV_ASSET_URL_PREFIX);
 
 if (
   useS3AssetStorage &&
@@ -50,6 +58,65 @@ if (
     "Cloudflare R2 asset storage is required. Set S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, and S3_ENDPOINT."
   );
 }
+
+// ---- Email -------------------------------------------------------------------------------
+// Dev: emails are written to static/email/test-emails and viewable at /mailbox.
+// Elsewhere: sent via SMTP when SMTP_HOST is set; otherwise not sent at all (never the dev
+// mailbox, which would publicly expose password-reset links).
+const STOREFRONT_URL = (process.env.STOREFRONT_URL?.trim() || "http://localhost:3001").replace(
+  /\/$/,
+  ""
+);
+const emailTemplateVars = {
+  // Logo and links in the shared email header.
+  storefrontUrl: STOREFRONT_URL,
+  fromAddress: process.env.EMAIL_FROM?.trim() || '"ARIA Bags & Hats" <noreply@example.com>',
+  verifyEmailAddressUrl: `${STOREFRONT_URL}/verify`,
+  passwordResetUrl: `${STOREFRONT_URL}/reset-password`,
+  changeEmailAddressUrl: `${STOREFRONT_URL}/account/verify-email`,
+};
+// Customers are approved by an administrator (CustomerApprovalPlugin), not by clicking an
+// email link, so the "verify your email" message is never sent.
+const emailHandlers = defaultEmailHandlers.filter((h) => h !== emailVerificationHandler);
+localizeAccountEmails();
+const emailTemplateLoader = new FileBasedTemplateLoader(
+  path.join(__dirname, "../static/email/templates")
+);
+
+if (!IS_DEV && !IS_WORKER && !process.env.SMTP_HOST) {
+  console.warn(
+    "[vendure-config] SMTP_HOST is not set: emails (password reset, order confirmation) will NOT be sent."
+  );
+}
+if (!IS_DEV && !IS_WORKER && !process.env.STOREFRONT_URL?.trim()) {
+  console.warn(
+    "[vendure-config] STOREFRONT_URL is not set: links and the logo in emails will point to http://localhost:3001."
+  );
+}
+
+const emailPluginOptions: EmailPluginOptions | EmailPluginDevModeOptions = IS_DEV
+  ? {
+      devMode: true,
+      outputPath: path.join(__dirname, "../static/email/test-emails"),
+      route: "mailbox",
+      handlers: emailHandlers,
+      templateLoader: emailTemplateLoader,
+      globalTemplateVars: emailTemplateVars,
+    }
+  : {
+      transport: process.env.SMTP_HOST
+        ? {
+            type: "smtp",
+            host: process.env.SMTP_HOST,
+            port: +(process.env.SMTP_PORT || 587),
+            secure: process.env.SMTP_SECURE === "true",
+            auth: { user: process.env.SMTP_USER ?? "", pass: process.env.SMTP_PASSWORD ?? "" },
+          }
+        : { type: "none" },
+      handlers: emailHandlers,
+      templateLoader: emailTemplateLoader,
+      globalTemplateVars: emailTemplateVars,
+    };
 
 const s3AssetStorage = useS3AssetStorage
   ? configureS3AssetStorage({
@@ -100,7 +167,7 @@ export const config: VendureConfig = {
     type: "postgres",
     // See the README.md "Migrations" section for an explanation of
     // the `synchronize` and `migrations` options.
-    synchronize: IS_DEV && !IS_WORKER,
+    synchronize: IS_DEV && devSynchronize && !IS_WORKER,
     migrations: [path.join(__dirname, "./migrations/*.+(js|ts)")],
     logging: false,
     database: process.env.DB_NAME,
@@ -137,6 +204,19 @@ export const config: VendureConfig = {
         nullable: false,
         defaultValue: "",
       },
+      {
+        // Business address given at registration (prefilled from VIES on the storefront).
+        name: "address",
+        type: "string",
+        length: 512,
+        label: [
+          { languageCode: LanguageCode.en, value: "Business address" },
+          { languageCode: LanguageCode.el, value: "Διεύθυνση επιχείρησης" },
+        ],
+        public: true,
+        nullable: false,
+        defaultValue: "",
+      },
     ],
   },
   plugins: [
@@ -148,7 +228,8 @@ export const config: VendureConfig = {
       // For local dev, the correct value for assetUrlPrefix should
       // be guessed correctly, but for production it will usually need
       // to be set manually to match your production url.
-      assetUrlPrefix: IS_DEV ? undefined : assetUrlPrefix,
+      // DEV_ASSET_URL_PREFIX (dev only) loads images from production while the DB is a prod copy.
+      assetUrlPrefix: IS_DEV ? devAssetUrlPrefix : assetUrlPrefix,
     }),
     DefaultSchedulerPlugin.init(),
     DefaultJobQueuePlugin.init({ useDatabaseForBuffer: true }),
@@ -157,34 +238,25 @@ export const config: VendureConfig = {
       indexStockStatus: true,
       searchStrategy: new B2BPostgresSearchStrategy() as unknown as SearchStrategy,
     }),
-    EmailPlugin.init({
-      devMode: true,
-      outputPath: path.join(__dirname, "../static/email/test-emails"),
-      route: "mailbox",
-      handlers: defaultEmailHandlers,
-      templateLoader: new FileBasedTemplateLoader(
-        path.join(__dirname, "../static/email/templates")
-      ),
-      globalTemplateVars: {
-        fromAddress: '"example" <noreply@example.com>',
-        // Used by the email templates to resolve the logo and brand links.
-        storefrontUrl,
-        // Customer verification is done by an admin in the dashboard (customer-approval plugin),
-        // so this link is not part of any storefront flow.
-        verifyEmailAddressUrl: `${storefrontUrl}/verify`,
-        passwordResetUrl: `${storefrontUrl}/reset-password`,
-        changeEmailAddressUrl: `${storefrontUrl}/account/verify-email`,
-      },
-    }),
+    B2BSearchPlugin,
+    CategoryFiltersPlugin,
+    EmailPlugin.init(emailPluginOptions),
     DashboardPlugin.init({
       route: "dashboard",
       appDir: IS_DEV
         ? path.join(__dirname, "../dist/dashboard")
         : path.join(__dirname, "dashboard"),
     }),
+    // "/" → the Dashboard (the server has no page of its own at its root).
+    RootRedirectPlugin.init({ to: "/dashboard/" }),
     GreekTranslationsPlugin,
     TranslationSyncPlugin,
     CsvImportPlugin,
     CustomerApprovalPlugin,
+    MembersOnlyPlugin,
+    FacetCommentsPlugin,
+    CheckoutOptionsPlugin,
+    OrderNotificationsPlugin,
+    ProductImageFilterPlugin,
   ],
 };

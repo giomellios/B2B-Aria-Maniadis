@@ -9,6 +9,8 @@
     "dev": "concurrently -n server,storefront -c blue,magenta \"npm run dev -w server\" \"npm run dev -w storefront\"",
     "dev:server": "npm run dev -w server",
     "dev:storefront": "npm run dev -w storefront",
+    "db:prodlike": "cd .. && bash backend/scripts/prodlike-db.sh",
+    "dev:prodlike": "docker compose -f ../docker-compose.yml --profile prodlike up -d postgres-prodlike && DB_PORT=5433 DB_NAME=aria_prodlike DB_SYNCHRONIZE=false DEV_ASSET_URL_PREFIX=https://b2b-aria-maniadis.onrender.com/assets/ ASSET_URL_PREFIX=https://b2b-aria-maniadis.onrender.com/assets/ npm run dev",
     "build": "npm run build -w server && npm run build -w storefront",
     "build:server": "npm run build -w server",
     "build:storefront": "npm run build -w storefront",
@@ -16,21 +18,24 @@
     "start:server": "npm run start -w server",
     "start:storefront": "npm run start -w storefront",
     "setup:greek": "node scripts/setup-greek-translations.js",
-      "postinstall": "node scripts/postinstall.js",
+    "postinstall": "node scripts/postinstall.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "concurrently": "^9.0.0",
-    "patch-package": "^8.0.1",
     "@eslint/eslintrc": "^3.3.3",
     "@eslint/js": "^9.15.0",
     "@typescript-eslint/eslint-plugin": "^8.15.0",
     "@typescript-eslint/parser": "^8.15.0",
+    "concurrently": "^9.0.0",
     "eslint": "^9.15.0",
     "eslint-config-next": "16.0.0",
+    "patch-package": "^8.0.1",
     "prettier": "^3.4.2",
     "typescript": "^5.8.2"
+  },
+  "dependencies": {
+    "typeorm": "0.3.31"
   }
 }

@@ -12,6 +12,21 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
 
+  # Local copy of production (same Postgres major as Neon). Only started by
+  # backend/scripts/prodlike-db.sh (profile), never by a plain `docker compose up`.
+  postgres-prodlike:
+    image: postgres:17
+    profiles: ["prodlike"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vendure
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: aria_prodlike
+    ports:
+      - "5433:5432"
+    volumes:
+      - db-prodlike-data:/var/lib/postgresql/data
+
   meilisearch:
     image: getmeili/meilisearch:v1.6
     restart: always
@@ -25,4 +40,5 @@ services:
 
 volumes:
   db-data:
+  db-prodlike-data:
   meili-data:

@@ -1,23 +1,31 @@
-{{> header title="Reset your password" }}
+{{#if isEnglish}}{{> header title="Reset your password" }}{{else}}{{> header title="Επαναφορά κωδικού" }}{{/if}}
 
 <mj-section background-color="#ffffff" padding="32px 24px">
     <mj-column>
         <mj-text font-size="20px" font-weight="600" line-height="28px" padding="0 0 12px 0">
-            Reset your password
+            {{#if isEnglish}}Reset your password{{else}}Επαναφορά κωδικού{{/if}}
         </mj-text>
 
-        <mj-text color="#334155" padding="0 0 24px 0">
+        <mj-text padding="0 0 24px 0">
+            {{#if isEnglish}}
             Someone requested a new password for your account. Choose a new one using the button
-            below. This link is valid for 7 days.
+            below. The link is valid for 7 days.
+            {{else}}
+            Ζητήθηκε νέος κωδικός για τον λογαριασμό σας. Ορίστε τον με το παρακάτω κουμπί.
+            Ο σύνδεσμος ισχύει για 7 ημέρες.
+            {{/if}}
         </mj-text>
 
-        <mj-button href="{{ passwordResetUrl }}?token={{ passwordResetToken }}" align="left">
-            Reset password
+        <mj-button href="{{ passwordResetUrl }}?token={{ passwordResetToken }}" align="left" padding="0">
+            {{#if isEnglish}}Choose a new password{{else}}Ορισμός νέου κωδικού{{/if}}
         </mj-button>
 
-        <mj-text color="#64748b" font-size="13px" line-height="20px" padding="24px 0 0 0">
-            If you didn&rsquo;t make this request you can safely ignore this email &mdash; nothing has
-            been changed on your account.
+        <mj-text color="#6b645c" font-size="13px" line-height="20px" padding="24px 0 0 0">
+            {{#if isEnglish}}
+            If you didn&rsquo;t ask for this, you can ignore this email. Your password stays the same.
+            {{else}}
+            Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email. Ο κωδικός σας δεν αλλάζει.
+            {{/if}}
         </mj-text>
     </mj-column>
 </mj-section>

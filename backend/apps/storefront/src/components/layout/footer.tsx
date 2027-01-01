@@ -1,145 +1,155 @@
+import Image from "next/image";
 import { Suspense } from "react";
-import { getTopCollections } from "@/lib/vendure/cached";
-import { getActiveCustomer } from "@/lib/vendure/actions";
-import Link from "next/link";
-import { Instagram, Facebook, Linkedin } from "lucide-react";
-
-// TODO: Replace # with real Maniadis social profile URLs
-const SOCIAL_LINKS = [
-  { icon: Instagram, label: "Instagram", href: "#" },
-  { icon: Facebook, label: "Facebook", href: "#" },
-  { icon: Linkedin, label: "LinkedIn", href: "#" },
-];
+import { getTopCollections } from "@/lib/queries/cached";
+import { getAuthToken } from "@/lib/api/auth-token";
+import { Link } from "@/lib/i18n/navigation";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { format } from "@/lib/i18n/dictionaries";
+import { Button } from "@/design-system";
+import { DIGITAL_CATALOGUE_URL } from "@/lib/config/links";
+import { getActiveCustomer } from "@/features/auth/server";
+import { LanguageSwitcher } from "@/components/layout/navbar/language-switcher";
 
 const COPYRIGHT_YEAR = new Date().getFullYear();
+const EMAIL = "maniadibags@gmail.com";
+const PHONES = ["319618", "319702", "824111"];
 
-async function Copyright() {
-  return (
-    <p className="text-sm text-muted-foreground">
-      © {COPYRIGHT_YEAR} Maniadis. All rights reserved.
-    </p>
-  );
-}
+const groupTitle = "text-sm text-muted-foreground";
+const navLink = "link-underline text-base";
 
-async function FooterAccountLinks() {
-  const customer = await getActiveCustomer();
-
-  return (
-    <>
-      {!customer && (
-        <>
-          <li>
-            <Link
-              href="/sign-in"
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Sign In
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/register"
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Register
-            </Link>
-          </li>
-        </>
-      )}
-    </>
-  );
-}
-
+/** The close of every page: one quiet panel with who we are, where to go and how to reach us. */
 export async function Footer() {
-  const collections = await getTopCollections();
+  const locale = await getLocale();
+  const [collections, t, customer] = await Promise.all([
+    getTopCollections(locale, await getAuthToken()),
+    getT(),
+    getActiveCustomer(),
+  ]);
 
   return (
-    <footer className="border-t border-border mt-auto">
-      <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Brand */}
-          <div className="space-y-3">
-            <p className="text-sm font-medium tracking-widest uppercase">Maniadis</p>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Premium wholesale bags and hats for retailers across Greece and Europe.
-            </p>
+    <footer className="frame mt-auto pt-24 pb-4 md:pt-32 md:pb-5 print:hidden">
+      <div className="rounded-2xl bg-card p-6 md:p-10">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-5">
+          <div className="md:col-span-2 lg:col-span-5 lg:pr-12">
+            <Link href="/" aria-label={t.nav.homeAria} className="inline-flex items-center gap-3">
+              <Image
+                src="/logo.png"
+                alt=""
+                width={169}
+                height={210}
+                className="h-14 w-auto rounded-md bg-white p-1"
+              />
+              <span className="text-base font-semibold leading-tight">
+                ARIA
+                <span className="block text-sm font-normal text-muted-foreground">
+                  E. Maniadis · 1965
+                </span>
+              </span>
+            </Link>
+            <p className="mt-6 max-w-[30ch] text-2xl leading-snug">{t.footer.statement}</p>
+            {customer ? (
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-base">
+                <Link href="/account/profile" className="link-underline">
+                  {t.nav.profile}
+                </Link>
+                <Link href="/account/orders" className="link-underline">
+                  {t.nav.orders}
+                </Link>
+              </div>
+            ) : (
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Button variant="gold" size="lg" asChild>
+                  <Link href="/register">{t.footer.apply}</Link>
+                </Button>
+                <Link href="/sign-in" className="link-underline text-base text-muted-foreground">
+                  {t.footer.signIn}
+                </Link>
+              </div>
+            )}
           </div>
 
-          {/* Collections */}
-          <div className="space-y-3">
-            <p className="text-sm font-medium tracking-widest uppercase">Collections</p>
-            <ul className="space-y-2">
-              {collections.length > 0 ? (
-                collections.map((c) => (
+          <nav aria-label={t.footer.collections} className="grid grid-cols-2 gap-5 lg:col-span-4">
+            <div>
+              <h2 className={groupTitle}>{t.footer.shop}</h2>
+              <ul className="mt-3 space-y-2">
+                <li>
+                  <Link href="/search" className={navLink}>
+                    {t.footer.allProducts}
+                  </Link>
+                </li>
+                {collections.map((c) => (
                   <li key={c.id}>
-                    <Link
-                      href={`/collection/${c.slug}`}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                    >
+                    <Link href={`/collection/${c.slug}`} className={navLink}>
                       {c.name}
                     </Link>
                   </li>
-                ))
-              ) : (
-                <>
+                ))}
+                <li>
+                  <a
+                    href={DIGITAL_CATALOGUE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={navLink}
+                  >
+                    {t.footer.catalogue} ↗
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h2 className={groupTitle}>{t.footer.company}</h2>
+              <ul className="mt-3 space-y-2">
+                <li>
+                  <Link href="/about" className={navLink}>
+                    {t.footer.about}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" className={navLink}>
+                    {t.footer.contactPage}
+                  </Link>
+                </li>
+                {customer && (
                   <li>
-                    <Link
-                      href="/search"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      All Products
+                    <Link href="/account/orders" className={navLink}>
+                      {t.footer.myOrders}
                     </Link>
                   </li>
-                </>
-              )}
-            </ul>
-          </div>
+                )}
+              </ul>
+            </div>
+          </nav>
 
-          {/* Account */}
-          <div className="space-y-3">
-            <p className="text-sm font-medium tracking-widest uppercase">Account</p>
-            <ul className="space-y-2">
-              <Suspense fallback={null}>
-                <FooterAccountLinks />
-              </Suspense>
-              <li>
-                <Link
-                  href="/account/orders"
-                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  My Orders
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Contact */}
-          <div className="space-y-3">
-            <p className="text-sm font-medium tracking-widest uppercase">Contact</p>
-            {/* TODO: Replace with real contact email, phone, and address from Maniadis */}
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li>contact@maniadis.gr</li>
-              <li>Greece</li>
-            </ul>
-          </div>
+          <address className="not-italic lg:col-span-3">
+            <h2 className={groupTitle}>{t.footer.contact}</h2>
+            <p className="mt-3 text-base">
+              Ελ. Βενιζέλου 129
+              <br />
+              Γάζι, Ηράκλειο
+            </p>
+            <p className="mt-4 text-base tabular-nums">
+              {PHONES.map((phone) => (
+                <a key={phone} href={`tel:+302810${phone}`} className="link-underline block w-fit">
+                  (2810) {phone}
+                </a>
+              ))}
+            </p>
+            <a
+              href={`mailto:${EMAIL}`}
+              className="link-underline mt-4 inline-block break-all text-base"
+            >
+              {EMAIL}
+            </a>
+          </address>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Copyright />
-          <div className="flex items-center gap-4">
-            {SOCIAL_LINKS.map(({ icon: Icon, label, href }) => (
-              <a
-                key={label}
-                href={href}
-                aria-label={label}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <Icon className="w-4 h-4" strokeWidth={1.5} />
-              </a>
-            ))}
-          </div>
+        <div className="mt-12 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            {format(t.footer.copyright, { year: COPYRIGHT_YEAR })}
+          </p>
+          <Suspense fallback={null}>
+            <LanguageSwitcher className="w-fit" />
+          </Suspense>
         </div>
       </div>
     </footer>
