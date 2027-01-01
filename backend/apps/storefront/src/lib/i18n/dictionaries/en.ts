@@ -220,7 +220,7 @@ export const en = {
         },
         {
           q: "How long does approval take?",
-          a: "Usually one working day. You get an email as soon as you can sign in.",
+          a: "Usually one working day.",
         },
         {
           q: "Is there a minimum order?",
