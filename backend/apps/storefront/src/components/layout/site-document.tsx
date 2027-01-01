@@ -8,7 +8,7 @@ import { RevealObserver } from "@/components/shared/reveal-observer";
 import type { Locale } from "@/lib/i18n/config";
 import { LocaleProvider } from "@/lib/i18n/provider";
 
-/** The whole document around a page: header, main, footer. Used by every page and the 404 page. */
+/** The whole document around a page: header, main, footer. */
 export function SiteDocument({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   return (
     <html lang={locale}>
