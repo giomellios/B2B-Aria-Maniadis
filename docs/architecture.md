@@ -25,7 +25,7 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
 | Plugin | What it does |
 |---|---|
 | `csv-import` | Upload → job queue on the **worker** → creates/updates products. Permission `ImportProductsFromCsv`; Admin API `startCsvProductImport` / `csvProductImportJob`. |
-| `customer-approval` | `Customer.approved` flag, `approveCustomer` / `revokeCustomerApproval` mutations, login gate, Dashboard button + bulk action. |
+| `customer-approval` | `Customer.approved` flag, `approveCustomer` / `revokeCustomerApproval` mutations, login gate, Dashboard button + bulk action. Emails the customer (Greek, `customer-approved` template) when approved, not when revoked. |
 | `members-only` | Global interceptor: the **Shop API answers signed-in users only**, except `PUBLIC_SHOP_OPERATIONS` (sign-in, registration, password reset, `activeChannel`, `availableCountries`). |
 | `greek-translations` | Dashboard `el.po` + branded login page. |
 | `root-redirect` | `GET /` → 302 `/dashboard/`. Nothing else. |

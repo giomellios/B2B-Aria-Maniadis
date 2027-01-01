@@ -1,0 +1,31 @@
+{{> header title="Ο λογαριασμός σας εγκρίθηκε" }}
+
+<mj-section background-color="#fafafa">
+    <mj-column>
+        <mj-text color="#525252">
+            Γεια σας{{#if customerName}} {{ customerName }}{{/if}},
+        </mj-text>
+        <mj-text color="#525252">
+            {{#if company}}
+            Ο λογαριασμός χονδρικής για την επιχείρηση <strong>{{ company }}</strong> εγκρίθηκε.
+            {{else}}
+            Ο λογαριασμός χονδρικής σας εγκρίθηκε.
+            {{/if}}
+            Μπορείτε πλέον να συνδεθείτε, να δείτε τις τιμές και να παραγγείλετε.
+        </mj-text>
+
+        <mj-button font-family="Helvetica"
+                   background-color="#f45e43"
+                   color="white"
+                   href="{{ signInUrl }}">
+            Σύνδεση
+        </mj-button>
+
+        <mj-text color="#525252">
+            Συνδεθείτε με το email σας και τον κωδικό που ορίσατε στην εγγραφή.
+        </mj-text>
+    </mj-column>
+</mj-section>
+
+
+{{> footer }}

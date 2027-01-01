@@ -20,6 +20,7 @@ import { DashboardPlugin } from "@vendure/dashboard/plugin";
 import { GraphiqlPlugin } from "@vendure/graphiql-plugin";
 import { GreekTranslationsPlugin } from "./plugins/greek-translations/greek-translations.plugin";
 import { CustomerApprovalPlugin } from "./plugins/customer-approval/customer-approval.plugin";
+import { customerApprovedHandler } from "./plugins/customer-approval/customer-approved.email-handler";
 import { RootRedirectPlugin } from "./plugins/root-redirect/root-redirect.plugin";
 import { TranslationSyncPlugin } from "./plugins/translation-sync/translation-sync.plugin";
 import { CsvImportPlugin } from "./plugins/csv-import/csv-import.plugin";
@@ -71,17 +72,22 @@ const emailTemplateVars = {
   verifyEmailAddressUrl: `${STOREFRONT_URL}/verify`,
   passwordResetUrl: `${STOREFRONT_URL}/reset-password`,
   changeEmailAddressUrl: `${STOREFRONT_URL}/account/verify-email`,
+  // Used by the "your account is approved" email, which is always Greek.
+  signInUrl: `${STOREFRONT_URL}/el/sign-in`,
 };
 // Customers are approved by an administrator (CustomerApprovalPlugin), not by clicking an
-// email link, so the "verify your email" message is never sent.
-const emailHandlers = defaultEmailHandlers.filter((h) => h !== emailVerificationHandler);
+// email link, so the "verify your email" message is never sent. They get an email on approval.
+const emailHandlers = [
+  ...defaultEmailHandlers.filter((h) => h !== emailVerificationHandler),
+  customerApprovedHandler,
+];
 const emailTemplateLoader = new FileBasedTemplateLoader(
   path.join(__dirname, "../static/email/templates")
 );
 
 if (!IS_DEV && !IS_WORKER && !process.env.SMTP_HOST) {
   console.warn(
-    "[vendure-config] SMTP_HOST is not set: emails (password reset, order confirmation) will NOT be sent."
+    "[vendure-config] SMTP_HOST is not set: emails (password reset, order confirmation, account approval) will NOT be sent."
   );
 }
 
