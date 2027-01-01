@@ -144,10 +144,10 @@ export function ProductInfo({ product, searchParams, layout = "stack" }: Product
 
   return (
     <div className={layout === "split" ? "grid gap-10 lg:grid-cols-12 lg:gap-5" : "space-y-8"}>
-      <div className={layout === "split" ? "space-y-8 lg:col-span-5 lg:pr-8" : "space-y-8"}>
+      <div className={layout === "split" ? "min-w-0 space-y-8 lg:col-span-5 lg:pr-8" : "space-y-8"}>
         {/* Product Title */}
         <div className="space-y-3">
-          <h1 className="text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.02em] md:text-[2rem]">
+          <h1 className="text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.02em] wrap-anywhere md:text-[2rem]">
             {product.name}
           </h1>
           <p className="text-base text-muted-foreground">
@@ -158,7 +158,7 @@ export function ProductInfo({ product, searchParams, layout = "stack" }: Product
         </div>
 
         {/* Product Description */}
-        <div className="max-w-[60ch] text-base leading-relaxed [&_p+p]:mt-3">
+        <div className="max-w-[60ch] text-base leading-relaxed wrap-anywhere [&_p+p]:mt-3">
           <div dangerouslySetInnerHTML={{ __html: product.description }} />
         </div>
 
@@ -171,7 +171,7 @@ export function ProductInfo({ product, searchParams, layout = "stack" }: Product
           </div>
         )}
       </div>
-      <div className={layout === "split" ? "lg:col-span-7" : undefined}>
+      <div className={layout === "split" ? "min-w-0 lg:col-span-7" : undefined}>
         {orderModeFor(product) === "matrix" ? (
           <OrderMatrix
             rows={product.optionGroups[0]}

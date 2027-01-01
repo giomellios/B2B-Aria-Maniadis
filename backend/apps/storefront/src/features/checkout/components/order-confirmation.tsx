@@ -70,7 +70,7 @@ export async function OrderConfirmation({
             {order.lines.map((line) => {
               const imagePreview = getOrderLineImagePreview(line.productVariant);
               return (
-                <div key={line.id} className="flex gap-4 items-center">
+                <div key={line.id} className="flex gap-4 sm:items-center">
                   {imagePreview && (
                     <div className="flex-shrink-0">
                       <Image
@@ -82,21 +82,26 @@ export async function OrderConfirmation({
                       />
                     </div>
                   )}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium">{line.productVariant.product.name}</p>
-                    {line.productVariant.name !== line.productVariant.product.name && (
-                      <p className="text-sm text-muted-foreground">{line.productVariant.name}</p>
-                    )}
-                    <LineComment comment={line.customFields?.comment} label={t.common.comment} />
-                  </div>
-                  <div className="text-center w-16">
-                    <p className="text-sm text-muted-foreground">{t.common.qty}</p>
-                    <p className="font-medium">{line.quantity}</p>
-                  </div>
-                  <div className="text-right w-24">
-                    <p className="font-semibold">
-                      <Price value={line.linePrice} currencyCode={order.currencyCode} />
-                    </p>
+                  <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+                    <div className="min-w-0 flex-1 wrap-anywhere">
+                      <p className="font-medium">{line.productVariant.product.name}</p>
+                      {line.productVariant.name !== line.productVariant.product.name && (
+                        <p className="text-sm text-muted-foreground">{line.productVariant.name}</p>
+                      )}
+                      <LineComment comment={line.customFields?.comment} label={t.common.comment} />
+                    </div>
+                    {/* On a phone: one row under the name */}
+                    <div className="mt-2 flex items-baseline justify-between gap-4 sm:contents">
+                      <div className="flex items-baseline gap-2 sm:block sm:w-16 sm:text-center">
+                        <p className="text-sm text-muted-foreground">{t.common.qty}</p>
+                        <p className="font-medium">{line.quantity}</p>
+                      </div>
+                      <div className="text-right sm:w-24">
+                        <p className="font-semibold">
+                          <Price value={line.linePrice} currencyCode={order.currencyCode} />
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
               );
@@ -117,7 +122,7 @@ export async function OrderConfirmation({
             <CardHeader>
               <CardTitle>{t.orderConfirmation.shippingAddress}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="wrap-anywhere">
               <p className="font-medium">{order.shippingAddress.fullName}</p>
               <p className="text-sm text-muted-foreground mt-1">
                 {order.shippingAddress.streetLine1}

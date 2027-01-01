@@ -13,11 +13,11 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
 | Admin UI | React Dashboard only (no legacy `AdminUiPlugin`), served by `DashboardPlugin` at `/dashboard`. Vite `api: { host: 'auto', port: 'auto' }`. UI languages include Greek (`el`). |
 | Channels | Single default channel (as far as the code shows). |
 | Assets | Local `static/assets` in dev; Cloudflare R2 via S3 (`configureS3AssetStorage`) outside dev — needs `S3_*` env vars. |
-| Search | `DefaultSearchPlugin` with custom `B2BPostgresSearchStrategy` (partial-SKU `ILIKE`). |
+| Search | `DefaultSearchPlugin` with custom `B2BPostgresSearchStrategy` (partial SKUs, accents and look-alike Greek letters ignored). |
 | Auth | `requireVerification: true`, bearer + cookie tokens, superadmin from `SUPERADMIN_USERNAME/PASSWORD`. Shop login uses `ApprovalAwareNativeAuthenticationStrategy`; the "verify your email" email is disabled. |
 | Customer custom fields | `vatNumber`, `company` (in `vendure-config.ts`, editable by the customer in the storefront profile — intentional) and `approved` (readonly, admin-only, from customer-approval). |
 | Payments / shipping | `checkout-options`: **bank deposit** (`bank-transfer`) and **cash on delivery** (`cash-on-delivery`), both offline handlers that leave the payment *Authorized* (admin settles it in the Dashboard); shipping **ΕΛΤΑ / SPEEDEX / Μεταφορική**. `dummyPaymentHandler` still registered, its method disabled. |
-| Email | Dev: files + `/mailbox`. Elsewhere: SMTP when `SMTP_HOST` is set, otherwise none. Links use `STOREFRONT_URL`. Env vars typed in `src/environment.d.ts`. |
+| Email | Dev: files + `/mailbox`. Elsewhere: SMTP when `SMTP_HOST` is set, otherwise none. Links and the logo use `STOREFRONT_URL`. Password reset and email change are Greek or English, by the language of the page (`account-email-handlers.ts`). Env vars: typed in `src/environment.d.ts`, listed in `.env.example`. |
 | Migrations | `src/migrations/`. Dev (`APP_ENV=dev`) uses `synchronize: true` and runs no migrations; outside dev `src/index.ts` runs `runMigrations` before bootstrap. `1790605810464-vendure-3-7-3-upgrade.ts` = 3.5.3→3.7.3 upgrade; the first migration uses `IF NOT EXISTS` so it's safe on DBs created by `synchronize`. |
 
 ## Custom plugins (`src/plugins/`)
@@ -33,9 +33,9 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
 | `category-filters` | Extra Collection filter (`product-name-collection-filter.ts`) for auto-filling categories. Dashboard: Catalog › Collections › Filters. |
 | `product-image-filter` | Exposes `Product.featuredAssetId` / `ProductVariant.featuredAssetId` in the Admin API so product/variant lists can sort by image (DESC = without image first) and filter `isNull`. Dashboard column "Εικόνα" (✓ / "Χωρίς εικόνα"). |
 | `order-notifications` | Dashboard bell alert "Νέα παραγγελία" for placed orders no admin has seen. Internal `Order.adminSeenAt`; Admin API `unseenOrders` / `markOrdersSeen` (ReadOrder). Opening an order marks it seen. |
-| `checkout-options` | Payment handlers (above). `ShippingMethod.requiresCarrierDetails` + `Order.carrierDetails` — "Μεταφορική" asks for the customer's transport company, enforced by an `OrderProcess` on → ArrangingPayment. `CheckoutOptionsSeedService` creates methods on first start. Tracking: admin-only `Order.trackingNumber` + `ShippingMethod.trackingUrl` (`{code}` = number), exposed read-only as Shop API `Order.tracking`. Bank details: translated `PaymentMethod.paymentInstructions`, written in the Dashboard, exposed as Shop API `PaymentMethodQuote.paymentInstructions` and `Order.paymentInstructions` (null once the payment is settled). |
+| `checkout-options` | Payment handlers (above). `ShippingMethod.requiresCarrierDetails` + `Order.carrierDetails` — "Μεταφορική" asks for the customer's transport company, enforced by an `OrderProcess` on → ArrangingPayment. `CheckoutOptionsSeedService` creates methods on first start. `netFlatRateShippingCalculator`: delivery price without VAT, taxed at the rate of the order's products. Tracking: admin-only `Order.trackingNumber` + `ShippingMethod.trackingUrl` (`{code}` = number), exposed read-only as Shop API `Order.tracking`. Bank details: translated `PaymentMethod.paymentInstructions`, written in the Dashboard, exposed as Shop API `PaymentMethodQuote.paymentInstructions` and `Order.paymentInstructions` (null once the payment is settled). |
 | `facet-comments` | FacetValue custom fields `commentEnabled` / `commentRequired` / `commentLabel` / `commentPlaceholder`. Variants tagged with such a value (directly or via product) ask the customer for a comment, stored in `OrderLine.customFields.comment`. An `OrderInterceptor` refuses Shop API lines missing a required comment. Dashboard block "Σχόλια πελάτη" on order detail. |
-| `search/` | `b2b-search-strategy.ts` (partial-SKU `ILIKE` + `priceRangeWithTax` filter) and `b2b-search.plugin.ts` (`B2BSearchPlugin`, only extends Shop API `SearchInput` with `priceRangeWithTax`). |
+| `search/` | `b2b-search-strategy.ts` (partial SKUs + price filters), `search-text.ts` (normalises the term and the searched columns the same way: case, accents, final ς; for SKUs also Greek letters that look Latin, so a Greek `Α1034` finds `A1034`; tests: `npm test -w server`) and `b2b-search.plugin.ts` (`B2BSearchPlugin`, only extends Shop API `SearchInput` with `priceRange` and `priceRangeWithTax`). The storefront shows net prices, so it filters with `priceRange` (net). Quick order repeats the look-alike mapping in `features/cart/utils/product-code.ts`. |
 
 ## Plugin invariants & traps
 
@@ -50,12 +50,17 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
   groups (still recognised). SKU format `<code>-<color>-<characteristic>` — changing it breaks
   re-import matching. The import tags every variant with shared facets `color` / `characteristic`
   (storefront filters); re-importing back-fills them, hand-assigned facet values are kept.
+  Products also get a `destination` value read from their name (`csv-import/destinations.ts`). An
+  existing value is reused by code or by name, whoever created it; the codes of new values must
+  match `ISLAND_RUNS` in the storefront's `features/home/data/catalogue.ts`.
 - **Members-only catalogue**: anonymous Shop API calls get `FORBIDDEN` for everything not in
   `PUBLIC_SHOP_OPERATIONS`. Every storefront catalogue query must send the customer's token —
   `"use cache"` loaders take it as an argument (`getAuthToken()`), uncached ones use
   `useAuthToken: true` — and page-shell data (navbar/footer categories, cart badge, home counts)
-  returns empty when signed out (`ForbiddenError` from `lib/api/client.ts`). Catalogue pages are
-  listed in `apps/storefront/src/lib/config/members-only.ts` (proxy redirect) and call
+  returns empty when signed out. Recognise that with `isForbiddenError()` (`lib/api/client.ts`),
+  never `instanceof`: in production an error thrown inside `"use cache"` reaches the caller with
+  only its `digest`. Catalogue and account pages are listed in
+  `apps/storefront/src/lib/config/members-only.ts` (proxy redirect) and call
   `requireActiveCustomer()`. Only add to `PUBLIC_SHOP_OPERATIONS` if signed-out visitors truly need
   it and it exposes no product data.
 - **Checkout seed**: methods matched by code, never updated. On the first boot that creates them it
@@ -90,8 +95,9 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
   Strings added after 3.5.3 show in English until added to `el.po`.
 - **`search/b2b-search-strategy.ts`** subclasses Vendure's **internal** `PostgresSearchStrategy` via
   `require('@vendure/core/dist/...')` and re-implements the private `applyTermAndFilters` (mirrors
-  3.7.4 + partial-SKU `ILIKE`). On every upgrade, diff it against the new core file and re-test that
-  searching "1034" finds SKU "A1034…".
+  3.7.4 + partial SKUs, normalised text, price filters). On every upgrade, diff it against the new
+  core file and re-test that searching "1034" finds SKU "A1034…", "καπέλο" finds "ΚΑΠΕΛΟ" and a
+  price range works.
 
 ## Upgrade history
 

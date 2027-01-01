@@ -1,5 +1,5 @@
 import "server-only";
-import { ForbiddenError, mutate, query } from "@/lib/api/client";
+import { isForbiddenError, mutate, query } from "@/lib/api/client";
 import { GetAvailableCountriesQuery } from "@/lib/queries/shared-queries";
 import {
   GetCustomerAddressesQuery,
@@ -56,7 +56,7 @@ export async function getOrderDetail(code: string) {
   } catch (error) {
     // Unknown code or someone else's order: Vendure answers FORBIDDEN to both, so that order
     // codes can't be guessed.
-    if (error instanceof ForbiddenError) return null;
+    if (isForbiddenError(error)) return null;
     throw error;
   }
 }

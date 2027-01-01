@@ -17,7 +17,8 @@ type Translations = Array<{ languageCode: LanguageCode; name: string; descriptio
 
 /**
  * The shipping methods the shop offers, created on first start if missing (matched by code).
- * Prices start at 0: the admin sets the real rates in the Dashboard (Settings → Shipping methods).
+ * Prices start at 0: the admin sets the real ones, without VAT, in the Dashboard (Settings →
+ * Shipping methods). VAT is added at the products' rate (netFlatRateShippingCalculator).
  */
 export const SEED_SHIPPING_METHODS: Array<{
   code: string;

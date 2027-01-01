@@ -37,11 +37,11 @@ export function AddressPicker({
           {addresses.map((address) => {
             const id = `${name}-${address.id}`;
             return (
-              <div key={address.id} className="flex items-start space-x-3">
+              <div key={address.id} className="flex min-w-0 items-start space-x-3">
                 <RadioGroupItem value={address.id} id={id} className="mt-1" />
                 <div className="min-w-0 flex-1">
                   <Label htmlFor={id} className="block cursor-pointer">
-                    <Card className="p-4">
+                    <Card className="min-w-0 p-4">
                       <div className="space-y-0 leading-tight wrap-anywhere">
                         <p className="font-medium">{address.fullName}</p>
                         {address.company && (

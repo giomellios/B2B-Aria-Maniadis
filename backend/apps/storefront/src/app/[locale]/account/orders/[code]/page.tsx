@@ -19,7 +19,13 @@ import { getLocale, getT } from "@/lib/i18n/server";
 import { format } from "@/lib/i18n/dictionaries";
 import { Price } from "@/components/shared/price";
 import { LineComment } from "@/components/shared/line-comment";
-import { OrderStatusBadge, OrderTracking, PrintButton } from "@/features/account";
+import {
+  OrderStatusBadge,
+  OrderTracking,
+  paymentMethodLabel,
+  paymentStatusLabel,
+  PrintButton,
+} from "@/features/account";
 import { formatDate } from "@/lib/utils";
 import { Link } from "@/lib/i18n/navigation";
 import { getOrderLineImagePreview } from "@/lib/utils";
@@ -66,7 +72,9 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
         </Button>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="display text-2xl">{format(t.title, { code: order.code })}</h1>
+            <h1 className="display text-2xl wrap-anywhere">
+              {format(t.title, { code: order.code })}
+            </h1>
             <p className="text-muted-foreground mt-1">
               {format(t.placedOn, {
                 date: formatDate(order.orderPlacedAt ?? order.createdAt, "long", locale),
@@ -75,7 +83,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {!order.active && <PrintButton />}
-            <OrderStatusBadge state={order.state} />
+            <OrderStatusBadge order={order} />
           </div>
         </div>
       </div>
@@ -89,7 +97,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
               <CardTitle>{t.items}</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="@container space-y-4">
                 {order.lines.map((line) => {
                   const imagePreview = getOrderLineImagePreview(line.productVariant);
                   return (
@@ -104,30 +112,34 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
                           />
                         )}
                       </div>
-                      <div className="flex-1">
-                        <Link
-                          href={`/product/${line.productVariant.product.slug}`}
-                          className="font-medium hover:underline"
-                        >
-                          {line.productVariant.product.name}
-                        </Link>
-                        <p className="text-sm text-muted-foreground">{line.productVariant.name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {dict.common.sku}: {line.productVariant.sku}
-                        </p>
-                        <LineComment
-                          comment={line.customFields?.comment}
-                          label={dict.common.comment}
-                        />
-                      </div>
-                      <div className="text-right">
-                        <p className="font-medium">
-                          <Price value={line.linePrice} currencyCode={order.currencyCode} />
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {dict.common.qty}: {line.quantity} ×{" "}
-                          <Price value={line.unitPrice} currencyCode={order.currencyCode} />
-                        </p>
+                      <div className="min-w-0 flex-1 wrap-anywhere @md:flex @md:gap-4">
+                        <div className="min-w-0 @md:flex-1">
+                          <Link
+                            href={`/product/${line.productVariant.product.slug}`}
+                            className="font-medium hover:underline"
+                          >
+                            {line.productVariant.product.name}
+                          </Link>
+                          <p className="text-sm text-muted-foreground">
+                            {line.productVariant.name}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {dict.common.sku}: {line.productVariant.sku}
+                          </p>
+                          <LineComment
+                            comment={line.customFields?.comment}
+                            label={dict.common.comment}
+                          />
+                        </div>
+                        <div className="mt-2 flex flex-row-reverse items-baseline justify-between gap-3 @md:mt-0 @md:block @md:shrink-0 @md:text-right">
+                          <p className="font-medium">
+                            <Price value={line.linePrice} currencyCode={order.currencyCode} />
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {dict.common.qty}: {line.quantity} ×{" "}
+                            <Price value={line.unitPrice} currencyCode={order.currencyCode} />
+                          </p>
+                        </div>
                       </div>
                     </div>
                   );
@@ -157,7 +169,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
               <CardHeader>
                 <CardTitle>{t.shippingAddress}</CardTitle>
               </CardHeader>
-              <CardContent className="text-sm">
+              <CardContent className="text-sm wrap-anywhere">
                 <p className="font-medium">{order.shippingAddress.fullName}</p>
                 {order.shippingAddress.company && <p>{order.shippingAddress.company}</p>}
                 <p>{order.shippingAddress.streetLine1}</p>
@@ -180,7 +192,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
               <CardHeader>
                 <CardTitle>{t.billingAddress}</CardTitle>
               </CardHeader>
-              <CardContent className="text-sm">
+              <CardContent className="text-sm wrap-anywhere">
                 <p className="font-medium">{order.billingAddress.fullName}</p>
                 {order.billingAddress.company && <p>{order.billingAddress.company}</p>}
                 <p>{order.billingAddress.streetLine1}</p>
@@ -223,7 +235,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
                   <div key={payment.id} className="space-y-1 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">{t.method}</span>
-                      <span className="font-medium">{payment.method}</span>
+                      <span className="font-medium">{paymentMethodLabel(dict, payment)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">{t.amount}</span>
@@ -234,7 +246,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">{t.status}</span>
                       <Badge variant="secondary" className="text-xs">
-                        {payment.state}
+                        {paymentStatusLabel(dict, payment, order.state)}
                       </Badge>
                     </div>
                     {payment.transactionId && (
@@ -257,7 +269,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
               </CardHeader>
               <CardContent>
                 {order.shippingLines.map((line, idx) => (
-                  <div key={idx} className="space-y-1 text-sm">
+                  <div key={idx} className="space-y-1 text-sm wrap-anywhere">
                     <p className="font-medium">{line.shippingMethod.name}</p>
                     {line.shippingMethod.description && (
                       <p className="text-muted-foreground">{line.shippingMethod.description}</p>
@@ -268,7 +280,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
                   </div>
                 ))}
                 {order.customFields?.carrierDetails && (
-                  <p className="mt-3 whitespace-pre-wrap text-sm">
+                  <p className="mt-3 whitespace-pre-wrap text-sm wrap-anywhere">
                     <span className="font-medium">{dict.checkout.review.carrier}:</span>{" "}
                     {order.customFields.carrierDetails}
                   </p>

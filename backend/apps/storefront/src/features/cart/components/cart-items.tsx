@@ -106,7 +106,7 @@ export async function CartItems({ activeOrder }: { activeOrder: ActiveOrder | nu
                 />
               </div>
 
-              <div className="col-start-2 flex items-center gap-1 sm:col-start-auto">
+              <div className="col-span-2 col-start-2 flex items-center gap-1 sm:col-auto">
                 <form
                   action={async () => {
                     "use server";
