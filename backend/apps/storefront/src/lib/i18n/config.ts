@@ -5,6 +5,7 @@ export const DEFAULT_LOCALE: Locale = "el";
 
 /** Cookie that remembers the visitor's language choice (read by the proxy for un-prefixed URLs). */
 export const LOCALE_COOKIE = "NEXT_LOCALE";
+export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // one year, in seconds
 
 /** Request header the proxy sets so server code outside the route tree (actions, API client) knows the language. */
 export const LOCALE_HEADER = "x-locale";

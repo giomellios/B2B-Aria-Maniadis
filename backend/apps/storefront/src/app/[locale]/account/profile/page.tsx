@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getT } from "@/lib/i18n/server";
-import { getActiveCustomer, getActiveCustomerCustomFields } from "@/features/auth/server";
+import { getActiveCustomerCustomFields, requireActiveCustomer } from "@/features/auth/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -11,11 +11,8 @@ import { ChangePasswordForm, EditProfileForm, EditEmailForm } from "@/features/a
 
 export default async function ProfilePage() {
   await connection();
-  const [customer, customFields, dict] = await Promise.all([
-    getActiveCustomer(),
-    getActiveCustomerCustomFields(),
-    getT(),
-  ]);
+  const customer = await requireActiveCustomer("/account/profile");
+  const [customFields, dict] = await Promise.all([getActiveCustomerCustomFields(), getT()]);
   const t = dict.account.profile;
 
   return (
@@ -27,7 +24,7 @@ export default async function ProfilePage() {
 
       <EditProfileForm customer={customer} customFields={customFields} />
 
-      <EditEmailForm currentEmail={customer?.emailAddress || ""} />
+      <EditEmailForm currentEmail={customer.emailAddress} />
 
       <ChangePasswordForm />
     </div>

@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { ForbiddenError, query } from "@/lib/api/client";
+import { isForbiddenError, query } from "@/lib/api/client";
 import type { Locale } from "@/lib/i18n/config";
 import { DestinationCountsQuery } from "@/features/home/services/queries";
 import { isConnectionError } from "@/lib/queries/cached";
@@ -26,7 +26,7 @@ export async function getDestinations(
   try {
     return await fetchDestinations(languageCode, token);
   } catch (error) {
-    if (error instanceof ForbiddenError) return {};
+    if (isForbiddenError(error)) return {};
     if (isConnectionError(error)) {
       console.warn("Vendure API not reachable — island sheet without live counts");
       return {};

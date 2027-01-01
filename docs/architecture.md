@@ -54,8 +54,10 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
   `PUBLIC_SHOP_OPERATIONS`. Every storefront catalogue query must send the customer's token —
   `"use cache"` loaders take it as an argument (`getAuthToken()`), uncached ones use
   `useAuthToken: true` — and page-shell data (navbar/footer categories, cart badge, home counts)
-  returns empty when signed out (`ForbiddenError` from `lib/api/client.ts`). Catalogue pages are
-  listed in `apps/storefront/src/lib/config/members-only.ts` (proxy redirect) and call
+  returns empty when signed out. Recognise that with `isForbiddenError()` (`lib/api/client.ts`),
+  never `instanceof`: in production an error thrown inside `"use cache"` reaches the caller with
+  only its `digest`. Catalogue and account pages are listed in
+  `apps/storefront/src/lib/config/members-only.ts` (proxy redirect) and call
   `requireActiveCustomer()`. Only add to `PUBLIC_SHOP_OPERATIONS` if signed-out visitors truly need
   it and it exposes no product data.
 - **Checkout seed**: methods matched by code, never updated. On the first boot that creates them it
