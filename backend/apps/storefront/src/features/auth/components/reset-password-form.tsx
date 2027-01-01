@@ -78,7 +78,7 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
           </div>
           {state?.error && <div className="text-sm text-destructive">{state.error}</div>}
         </CardContent>
-        <CardFooter className="flex flex-col space-y-4">
+        <CardFooter className="mt-4 flex flex-col space-y-4">
           <Button type="submit" className="w-full" disabled={isPending}>
             {isPending ? t.reset.submitting : t.reset.submit}
           </Button>
