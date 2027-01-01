@@ -20,10 +20,10 @@ import { DashboardPlugin } from "@vendure/dashboard/plugin";
 import { GraphiqlPlugin } from "@vendure/graphiql-plugin";
 import { GreekTranslationsPlugin } from "./plugins/greek-translations/greek-translations.plugin";
 import { CustomerApprovalPlugin } from "./plugins/customer-approval/customer-approval.plugin";
-import { localizeAccountEmails } from "./plugins/customer-approval/account-email-handlers";
 import { RootRedirectPlugin } from "./plugins/root-redirect/root-redirect.plugin";
 import { TranslationSyncPlugin } from "./plugins/translation-sync/translation-sync.plugin";
 import { CsvImportPlugin } from "./plugins/csv-import/csv-import.plugin";
+import { localizeAccountEmails } from "./plugins/customer-approval/account-email-handlers";
 import { B2BPostgresSearchStrategy } from "./plugins/search/b2b-search-strategy";
 import { B2BSearchPlugin } from "./plugins/search/b2b-search.plugin";
 import { CategoryFiltersPlugin } from "./plugins/category-filters/category-filters.plugin";
@@ -78,10 +78,10 @@ const emailTemplateVars = {
 // Customers are approved by an administrator (CustomerApprovalPlugin), not by clicking an
 // email link, so the "verify your email" message is never sent.
 const emailHandlers = defaultEmailHandlers.filter((h) => h !== emailVerificationHandler);
-localizeAccountEmails();
 const emailTemplateLoader = new FileBasedTemplateLoader(
   path.join(__dirname, "../static/email/templates")
 );
+localizeAccountEmails();
 
 if (!IS_DEV && !IS_WORKER && !process.env.SMTP_HOST) {
   console.warn(
