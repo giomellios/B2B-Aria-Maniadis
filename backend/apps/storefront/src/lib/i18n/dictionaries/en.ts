@@ -674,7 +674,12 @@ export const en = {
       againAdding: "Adding…",
       againDone: (pieces: number) =>
         `${pieces} ${pieces === 1 ? "piece" : "pieces"} added to your cart`,
-      againPartial: "Some lines are no longer available",
+      againSome: (added: number, asked: number) =>
+        `Added ${added} of the ${asked} pieces in your old order`,
+      againNone: "None of the products were added to your cart",
+      againUnavailable: "Not added. It may no longer be available.",
+      againError: "The order could not be repeated. Please try again.",
+      againMore: (n: number) => `and ${n} more`,
       pieces: (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`,
       title: "My orders",
       empty: "You haven't placed any orders yet.",
@@ -708,6 +713,24 @@ export const en = {
       amount: "Amount",
       status: "Status",
       transactionId: "Transaction ID",
+      // By payment method code (server: checkout-options/constants.ts)
+      paymentMethods: {
+        "bank-transfer": "Bank deposit",
+        "cash-on-delivery": "Cash on delivery",
+      } as Record<string, string>,
+      // Offline payments stay Authorized until the shop has the money, so that means "not paid yet"
+      awaitingPayment: {
+        "bank-transfer": "Awaiting deposit",
+        "cash-on-delivery": "Pay on delivery",
+      } as Record<string, string>,
+      paymentStates: {
+        Created: "In progress",
+        Authorized: "Awaiting payment",
+        Settled: "Paid",
+        Declined: "Declined",
+        Cancelled: "Cancelled",
+        Error: "Payment error",
+      } as Record<string, string>,
       shippingMethod: "Shipping method",
       print: {
         button: "Print / Save as PDF",
@@ -791,7 +814,7 @@ export const en = {
   orderStatus: {
     AddingItems: "Adding items",
     ArrangingPayment: "Arranging payment",
-    PaymentAuthorized: "Payment authorised",
+    PaymentAuthorized: "Order received",
     PaymentSettled: "Payment settled",
     PartiallyShipped: "Partially shipped",
     Shipped: "Shipped",

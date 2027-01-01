@@ -48,7 +48,7 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
               <Mail className="h-5 w-5 text-muted-foreground" />
               <h4 className="font-medium">{r.contact}</h4>
             </div>
-            <div className="text-sm space-y-3">
+            <div className="text-sm space-y-3 wrap-anywhere">
               <div>
                 <p className="font-medium">
                   {order.customer.firstName} {order.customer.lastName}
@@ -70,7 +70,7 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
             <h4 className="font-medium">{r.shippingAddress}</h4>
           </div>
           {order.shippingAddress ? (
-            <div className="text-sm space-y-3">
+            <div className="text-sm space-y-3 wrap-anywhere">
               <div>
                 <p className="font-medium">{order.shippingAddress.fullName}</p>
                 <p className="text-muted-foreground">
@@ -101,7 +101,7 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
             <h4 className="font-medium">{r.deliveryMethod}</h4>
           </div>
           {order.shippingLines && order.shippingLines.length > 0 ? (
-            <div className="text-sm space-y-3">
+            <div className="text-sm space-y-3 wrap-anywhere">
               <div>
                 <p className="font-medium">{order.shippingLines[0].shippingMethod.name}</p>
                 {order.customFields?.carrierDetails && (
@@ -134,7 +134,7 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
             <h4 className="font-medium">{r.paymentMethod}</h4>
           </div>
           {selectedPaymentMethod ? (
-            <div className="text-sm space-y-3">
+            <div className="text-sm space-y-3 wrap-anywhere">
               <div>
                 <p className="font-medium">{selectedPaymentMethod.name}</p>
                 {selectedPaymentMethod.description && (

@@ -4,6 +4,7 @@ import { LineComment } from "@/components/shared/line-comment";
 import { OrderGrandTotal, OrderTotalsBreakdown } from "@/components/shared/order-totals";
 import { Price } from "@/components/shared/price";
 import type { getOrderDetail } from "@/features/account/services/account.service";
+import { orderStatusLabel } from "@/features/account/utils/order-status";
 import { COMPANY } from "@/lib/config/company";
 import { format } from "@/lib/i18n/dictionaries";
 import { getLocale, getT } from "@/lib/i18n/server";
@@ -95,7 +96,7 @@ export async function OrderPrint({
             })}
           </p>
           <p>
-            {t.status}: {dict.orderStatus[order.state] ?? order.state}
+            {t.status}: {orderStatusLabel(dict, order)}
           </p>
           <h2 className="mt-3 font-semibold">{t.print.customer}</h2>
           <p>

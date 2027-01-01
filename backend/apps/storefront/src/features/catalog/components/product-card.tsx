@@ -70,7 +70,7 @@ export function ProductCard({
             </span>
           )}
         </div>
-        <h3 className="line-clamp-2 text-base font-medium leading-snug text-foreground">
+        <h3 className="line-clamp-2 wrap-anywhere text-base font-medium leading-snug text-foreground">
           <span className="underline decoration-transparent decoration-2 underline-offset-4 transition-[text-decoration-color] duration-300 group-hover:decoration-gold">
             {product.productName}
           </span>
