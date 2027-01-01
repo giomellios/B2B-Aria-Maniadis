@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { ForbiddenError, query } from "@/lib/api/client";
+import { isConnectionError, isForbiddenError, query } from "@/lib/api/client";
 import type { Locale } from "@/lib/i18n/config";
 
 import {
@@ -9,24 +9,7 @@ import {
   GetTopCollectionsQuery,
 } from "@/lib/queries/shared-queries";
 
-/**
- * Check if an error is a connection error (API server not reachable)
- */
-export function isConnectionError(error: unknown): boolean {
-  // Errors thrown inside a "use cache" function reach the caller rebuilt as a plain Error that
-  // keeps only name and message, so match on those rather than `instanceof TypeError`.
-  if (error instanceof Error && error.name === "TypeError" && error.message === "fetch failed")
-    return true;
-  if (
-    error instanceof Error &&
-    "code" in error &&
-    (error as NodeJS.ErrnoException).code === "ECONNREFUSED"
-  )
-    return true;
-  if (error instanceof AggregateError) return error.errors.some((e) => isConnectionError(e));
-  if (error instanceof Error && "cause" in error) return isConnectionError(error.cause);
-  return false;
-}
+export { isConnectionError };
 
 /**
  * Get the active channel with caching enabled.
@@ -100,7 +83,7 @@ export async function getTopCollections(languageCode: Locale, token: string | un
     });
     return result.data.collections.items;
   } catch (error) {
-    if (error instanceof ForbiddenError) return [];
+    if (isForbiddenError(error)) return [];
     if (isConnectionError(error)) {
       console.warn("Vendure API not reachable — returning empty collections");
       return [];
@@ -131,7 +114,7 @@ export async function getCategoryTree(
   try {
     return await fetchCategoryTree(languageCode, token);
   } catch (error) {
-    if (error instanceof ForbiddenError) return [];
+    if (isForbiddenError(error)) return [];
     if (isConnectionError(error)) {
       console.warn("Vendure API not reachable — returning empty category menu");
       return [];

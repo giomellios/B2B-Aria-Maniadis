@@ -42,7 +42,7 @@ import {
   MAX_CSV_BYTES,
 } from "../constants";
 import { cleanForSku, parseCsvBuffer, slugify } from "../csv-parser";
-import { detectDestinations } from "../destinations";
+import { detectDestinations, isSameDestination } from "../destinations";
 import { CsvImportJobData, CsvRow, ImportResult } from "../types";
 
 export interface CsvImportJobInfo {
@@ -474,11 +474,15 @@ export class CsvImportService implements OnModuleInit {
     }
   }
 
-  /** Finds or creates a facet and the given values (matched by code). Returns value ids by code. */
-  private async ensureFacetValues(
+  /**
+   * Finds or creates a facet and the given values. Values are matched by code, then by `isSame` when
+   * given (for values an admin may have created under another code). Returns value ids by wanted code.
+   */
+  private async ensureFacetValues<T extends { code: string; name: { el: string; en: string } }>(
     ctx: RequestContext,
     facetDef: { code: string; name: { el: string; en: string } },
-    values: Array<{ code: string; name: { el: string; en: string } }>
+    values: T[],
+    isSame?: (wanted: T, existing: { code: string; names: string[] }) => boolean
   ): Promise<Map<string, ID>> {
     let facet: Facet | undefined = await this.facetService.findByCode(
       ctx,
@@ -498,6 +502,15 @@ export class CsvImportService implements OnModuleInit {
     const idByCode = new Map<string, ID>((facet.values ?? []).map((fv) => [fv.code, fv.id]));
     for (const value of values) {
       if (!value.code || idByCode.has(value.code)) {
+        continue;
+      }
+      const existing =
+        isSame &&
+        facet.values?.find((fv) =>
+          isSame(value, { code: fv.code, names: fv.translations.map((t) => t.name) })
+        );
+      if (existing) {
+        idByCode.set(value.code, existing.id);
         continue;
       }
       const created = await this.facetValueService.create(ctx, facet, {
@@ -526,7 +539,8 @@ export class CsvImportService implements OnModuleInit {
       ? await this.ensureFacetValues(
           ctx,
           { code: DESTINATION_FACET_CODE, name: { el: "Προορισμός", en: "Destination" } },
-          destinations
+          destinations,
+          isSameDestination
         )
       : new Map<string, ID>();
     const tagIds = destinations

@@ -1,6 +1,8 @@
 // The 2026 printed catalogue, as the home page uses it: the islands it is ordered by, with their
 // printed page numbers. `code` is the Vendure "destination" facet value code (Greek transliteration:
-// kriti, rodos, kerkyra…); Naxos has no facet value yet, so its card shows no count.
+// kriti, rodos, kerkyra…), the same as in the server's csv-import/destinations.ts, so an imported
+// product shows up under its island. An island with no products on the store (Naxos, for now) has no
+// count, and its card opens the printed catalogue.
 
 export interface CatalogueRun {
   code: string;

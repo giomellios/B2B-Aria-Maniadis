@@ -8,10 +8,14 @@ import {
   applyLanguageConstraints,
   createPlaceholderFromId,
 } from "@vendure/core/dist/plugin/default-search-plugin/search-strategy/search-strategy-utils";
+import { normalizeCode, normalizedCodeSql, normalizedTextSql, normalizeText } from "./search-text";
 
-/** Plus `priceRangeWithTax`, added to the Shop API by B2BSearchPlugin. */
+type PriceRangeInput = { min?: number | null; max?: number | null } | null;
+
+/** Plus the price ranges added to the Shop API by B2BSearchPlugin. */
 type SearchInput = DefaultSearchInput & {
-  priceRangeWithTax?: { min?: number | null; max?: number | null } | null;
+  priceRange?: PriceRangeInput;
+  priceRangeWithTax?: PriceRangeInput;
 };
 
 // Use require() to get the base class so TypeScript does not enforce the
@@ -24,29 +28,32 @@ const {
 
 /**
  * NOTE: applyTermAndFilters below mirrors the private method of the same name in
- * @vendure/core 3.7.3 (dist/plugin/default-search-plugin/search-strategy/postgres-search-strategy.js).
+ * @vendure/core 3.7.4 (dist/plugin/default-search-plugin/search-strategy/postgres-search-strategy.js).
  * Re-diff it against the new version on every Vendure upgrade.
  *
  * Extends Vendure's default PostgresSearchStrategy to also match partial SKU
- * fragments via ILIKE. The default strategy uses PostgreSQL full-text search
+ * fragments. The default strategy uses PostgreSQL full-text search
  * (to_tsvector / to_tsquery) which tokenises e.g. "A1034" as a single token,
  * preventing suffix/contains matches. Typing "1034" now finds SKU "A1034".
  *
- * Also applies the optional `priceRangeWithTax` filter (B2BSearchPlugin), on
- * the variant price, so a grouped product matches if any variant is in range.
+ * The term and the searched columns are normalised the same way (search-text.ts),
+ * so accents, dialytika and final ς don't matter. The SKU comparisons also treat
+ * Greek letters that look Latin as Latin: "Α1034" with a Greek Α finds "A1034".
+ *
+ * Also applies the optional `priceRange` (net) and `priceRangeWithTax` filters
+ * (B2BSearchPlugin), on the variant price, so a grouped product matches if any
+ * variant is in range.
  *
  * All other behaviour (facets, collections, stock, pagination, sorting) is
- * identical to the parent — we only add one OR clause inside the existing
- * Brackets block so the rest of the filters (channel, language, etc.) still
- * apply correctly via AND.
+ * identical to the parent.
  */
 export class B2BPostgresSearchStrategy extends PostgresSearchStrategy {
   // Redeclare to use in our override (parent's copy is private).
   private readonly minTermLength = 2;
 
   /**
-   * Full reimplementation of the parent's private applyTermAndFilters,
-   * with `OR si.sku ILIKE :skuFragment` added inside the FTS Brackets.
+   * Full reimplementation of the parent's private applyTermAndFilters, with the
+   * term matching and price filters described above.
    */
   applyTermAndFilters(
     ctx: RequestContext,
@@ -83,25 +90,34 @@ export class B2BPostgresSearchStrategy extends PostgresSearchStrategy {
       const minIfGrouped = (col: string) =>
         input.groupByProduct || forceGroup ? `MIN(${col})` : col;
 
+      const rank = (vector: string, query: string) =>
+        `ts_rank_cd(to_tsvector(${vector}), to_tsquery(:${query}))`;
+      const matches = (vector: string, query: string) =>
+        `to_tsvector(${vector}) @@ to_tsquery(:${query})`;
+
       qb.addSelect(
-        `(ts_rank_cd(to_tsvector(${minIfGrouped("si.sku")}), to_tsquery(:term)) * 10 +
-                 ts_rank_cd(to_tsvector(${minIfGrouped("si.productName")}), to_tsquery(:term)) * 2 +
-                 ts_rank_cd(to_tsvector(${minIfGrouped("si.productVariantName")}), to_tsquery(:term)) * 1.5 +
-                 ts_rank_cd(to_tsvector(${minIfGrouped("si.description")}), to_tsquery(:term)) * 1)`,
+        `(${rank(normalizedCodeSql(minIfGrouped("si.sku")), "codeTerm")} * 10 +
+                 ${rank(normalizedTextSql(minIfGrouped("si.productName")), "term")} * 2 +
+                 ${rank(normalizedTextSql(minIfGrouped("si.productVariantName")), "term")} * 1.5 +
+                 ${rank(normalizedTextSql(minIfGrouped("si.description")), "term")} * 1)`,
         "score"
       )
         .andWhere(
           new Brackets((qb1) => {
             qb1
-              .where("to_tsvector(si.sku) @@ to_tsquery(:term)")
-              .orWhere("to_tsvector(si.productName) @@ to_tsquery(:term)")
-              .orWhere("to_tsvector(si.productVariantName) @@ to_tsquery(:term)")
-              .orWhere("to_tsvector(si.description) @@ to_tsquery(:term)")
+              .where(matches(normalizedCodeSql("si.sku"), "codeTerm"))
+              .orWhere(matches(normalizedTextSql("si.productName"), "term"))
+              .orWhere(matches(normalizedTextSql("si.productVariantName"), "term"))
+              .orWhere(matches(normalizedTextSql("si.description"), "term"))
               // B2B: partial SKU matching — "1034" finds "A1034"
-              .orWhere("si.sku ILIKE :skuFragment");
+              .orWhere(`strpos(${normalizedCodeSql("si.sku")}, :skuFragment) > 0`);
           })
         )
-        .setParameters({ term: termLogicalAnd, skuFragment: `%${term.trim()}%` });
+        .setParameters({
+          term: normalizeText(termLogicalAnd),
+          codeTerm: normalizeCode(termLogicalAnd),
+          skuFragment: normalizeCode(term.trim()),
+        });
     }
 
     if (input.inStock != null) {
@@ -112,13 +128,23 @@ export class B2BPostgresSearchStrategy extends PostgresSearchStrategy {
       }
     }
 
-    // B2B: price range filter (minor units, tax included)
-    const priceRange = input.priceRangeWithTax;
+    // B2B: price range filters (minor units), net and tax included
+    const { priceRange, priceRangeWithTax } = input;
     if (priceRange?.min != null) {
-      qb.andWhere("si.priceWithTax >= :priceMin", { priceMin: priceRange.min });
+      qb.andWhere("si.price >= :priceMin", { priceMin: priceRange.min });
     }
     if (priceRange?.max != null) {
-      qb.andWhere("si.priceWithTax <= :priceMax", { priceMax: priceRange.max });
+      qb.andWhere("si.price <= :priceMax", { priceMax: priceRange.max });
+    }
+    if (priceRangeWithTax?.min != null) {
+      qb.andWhere("si.priceWithTax >= :priceWithTaxMin", {
+        priceWithTaxMin: priceRangeWithTax.min,
+      });
+    }
+    if (priceRangeWithTax?.max != null) {
+      qb.andWhere("si.priceWithTax <= :priceWithTaxMax", {
+        priceWithTaxMax: priceRangeWithTax.max,
+      });
     }
 
     if (facetValueIds?.length) {

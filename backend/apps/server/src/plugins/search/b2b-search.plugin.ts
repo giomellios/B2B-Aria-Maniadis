@@ -8,7 +8,7 @@ import gql from "graphql-tag";
  */
 const shopApiExtensions = gql`
   """
-  Price bounds in minor units (cents), tax included. Either bound may be omitted.
+  Price bounds in minor units (cents). Either bound may be omitted.
   """
   input SearchPriceRangeInput {
     min: Int
@@ -16,6 +16,10 @@ const shopApiExtensions = gql`
   }
 
   extend input SearchInput {
+    """
+    Only return variants whose price without tax lies within the range (inclusive).
+    """
+    priceRange: SearchPriceRangeInput
     """
     Only return variants whose price with tax lies within the range (inclusive).
     """

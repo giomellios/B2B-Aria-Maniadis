@@ -1,23 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Geologica } from "next/font/google";
 import "./globals.css";
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { LOCALES, OG_LOCALE, isLocale } from "@/lib/i18n/config";
 import { dictionaries } from "@/lib/i18n/dictionaries";
-import { LocaleProvider } from "@/lib/i18n/provider";
-import { Toaster } from "@/design-system";
-import { Navbar } from "@/components/layout/navbar";
-import { Footer } from "@/components/layout/footer";
-import { MotionProvider } from "@/components/providers/motion-provider";
-import { RevealObserver } from "@/components/shared/reveal-observer";
+import { SiteDocument } from "@/components/layout/site-document";
 import { SITE_NAME, SITE_URL } from "@/lib/utils";
-
-// One family for display and text; it includes Greek glyphs.
-const bodyFont = Geologica({
-  variable: "--font-body",
-  subsets: ["latin", "greek"],
-});
 
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));
@@ -68,29 +55,5 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  return (
-    <html lang={locale}>
-      <body
-        className={`${bodyFont.variable} font-sans antialiased flex flex-col min-h-screen print:block`}
-      >
-        <LocaleProvider locale={locale}>
-          <MotionProvider>
-            <Navbar />
-            {/* One main landmark for every page (screen readers jump straight to the content). */}
-            <main id="main" className="flex flex-1 flex-col print:block">
-              {children}
-            </main>
-            {/* The footer reads the request's locale and the collections. */}
-            <Suspense fallback={null}>
-              <Footer />
-            </Suspense>
-            <Toaster />
-            <Suspense fallback={null}>
-              <RevealObserver />
-            </Suspense>
-          </MotionProvider>
-        </LocaleProvider>
-      </body>
-    </html>
-  );
+  return <SiteDocument locale={locale}>{children}</SiteDocument>;
 }
