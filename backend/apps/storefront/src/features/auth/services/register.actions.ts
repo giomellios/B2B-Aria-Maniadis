@@ -2,6 +2,7 @@
 
 import { mutate } from "@/lib/api/client";
 import { RegisterCustomerAccountMutation } from "@/features/auth/services/mutations";
+import { errorText } from "@/lib/i18n/error-text";
 import { getRequestT } from "@/lib/i18n/server";
 import { localeRedirect } from "@/lib/i18n/redirect";
 import { isPlausiblePhoneNumber } from "@/features/auth/phone";
@@ -80,7 +81,7 @@ export async function registerAction(
   const registerResult = result.data.registerCustomerAccount;
 
   if (registerResult.__typename !== "Success") {
-    return { error: registerResult.message };
+    return { error: errorText(registerResult, t) };
   }
 
   await localeRedirect("/verify-pending");

@@ -15,6 +15,7 @@ import {
 } from "@/design-system";
 import { Link } from "@/lib/i18n/navigation";
 import { useT } from "@/lib/i18n/provider";
+import { useUnstickRefresh } from "@/lib/utils/use-unstick-refresh";
 
 interface ResetPasswordFormProps {
   searchParams: Promise<{ token?: string }>;
@@ -25,6 +26,7 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
   const token = params.token || null;
 
   const [state, formAction, isPending] = useActionState(resetPasswordAction, undefined);
+  useUnstickRefresh(isPending);
   const t = useT().auth;
 
   if (!token) {
@@ -76,7 +78,11 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
               disabled={isPending}
             />
           </div>
-          {state?.error && <div className="text-sm text-destructive">{state.error}</div>}
+          {state?.error && (
+            <div role="alert" className="text-sm text-destructive">
+              {state.error}
+            </div>
+          )}
         </CardContent>
         <CardFooter className="mt-4 flex flex-col space-y-4">
           <Button type="submit" className="w-full" disabled={isPending}>

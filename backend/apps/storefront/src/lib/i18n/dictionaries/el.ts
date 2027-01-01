@@ -40,6 +40,39 @@ export const el: Dictionary = {
     required: "υποχρεωτικό",
   },
 
+  /** By Shop API ErrorCode; see lib/i18n/error-text.ts. */
+  errors: {
+    INVALID_CREDENTIALS_ERROR: "Ο τρέχων κωδικός πρόσβασης δεν είναι σωστός.",
+    PASSWORD_VALIDATION_ERROR: "Ο νέος κωδικός δεν γίνεται δεκτός. Δοκιμάστε έναν μεγαλύτερο.",
+    MISSING_PASSWORD_ERROR: "Συμπληρώστε κωδικό πρόσβασης.",
+    PASSWORD_RESET_TOKEN_INVALID_ERROR:
+      "Ο σύνδεσμος επαναφοράς δεν ισχύει. Ζητήστε νέον από τη σελίδα σύνδεσης.",
+    PASSWORD_RESET_TOKEN_EXPIRED_ERROR:
+      "Ο σύνδεσμος επαναφοράς έχει λήξει. Ζητήστε νέον από τη σελίδα σύνδεσης.",
+    IDENTIFIER_CHANGE_TOKEN_INVALID_ERROR: "Ο σύνδεσμος επιβεβαίωσης δεν ισχύει.",
+    IDENTIFIER_CHANGE_TOKEN_EXPIRED_ERROR: "Ο σύνδεσμος επιβεβαίωσης έχει λήξει.",
+    EMAIL_ADDRESS_CONFLICT_ERROR: "Αυτή η διεύθυνση email δεν είναι διαθέσιμη.",
+    NOT_VERIFIED_ERROR: "Ο λογαριασμός σας δεν έχει εγκριθεί ακόμη από τον διαχειριστή.",
+    INSUFFICIENT_STOCK_ERROR: "Δεν υπάρχει αρκετό απόθεμα.",
+    ORDER_LIMIT_ERROR:
+      "Δεν έγινε η αλλαγή. Μια παραγγελία μπορεί να έχει έως {maxItems} τεμάχια συνολικά.",
+    NEGATIVE_QUANTITY_ERROR: "Η ποσότητα πρέπει να είναι τουλάχιστον 1.",
+    ORDER_MODIFICATION_ERROR:
+      "Η παραγγελία δεν αλλάζει όσο γίνεται η πληρωμή. Συνεχίστε στο ταμείο.",
+    NO_ACTIVE_ORDER_ERROR: "Το καλάθι σας είναι άδειο.",
+    COUPON_CODE_INVALID_ERROR: "Αυτός ο κωδικός προσφοράς δεν ισχύει.",
+    COUPON_CODE_EXPIRED_ERROR: "Αυτός ο κωδικός προσφοράς έχει λήξει.",
+    COUPON_CODE_LIMIT_ERROR: "Έχετε ήδη χρησιμοποιήσει αυτόν τον κωδικό προσφοράς.",
+    COUPON_REMOVED_DURING_CHECKOUT_ERROR:
+      "Ο κωδικός προσφοράς δεν ισχύει πια και αφαιρέθηκε. Ελέγξτε το νέο σύνολο και δοκιμάστε ξανά.",
+    INELIGIBLE_SHIPPING_METHOD_ERROR:
+      "Αυτός ο τρόπος αποστολής δεν είναι διαθέσιμος για την παραγγελία σας.",
+    INELIGIBLE_PAYMENT_METHOD_ERROR:
+      "Αυτός ο τρόπος πληρωμής δεν είναι διαθέσιμος για την παραγγελία σας.",
+    PAYMENT_FAILED_ERROR: "Η πληρωμή απέτυχε. Δοκιμάστε ξανά ή επιλέξτε άλλον τρόπο.",
+    PAYMENT_DECLINED_ERROR: "Η πληρωμή δεν έγινε δεκτή. Επιλέξτε άλλον τρόπο πληρωμής.",
+  },
+
   meta: {
     siteDescription:
       "Χονδρική τσαντών και καπέλων από τον οίκο Μανιάδη. Ποιοτικά αξεσουάρ για καταστήματα σε Ελλάδα και Ευρώπη.",
@@ -457,6 +490,8 @@ export const el: Dictionary = {
     promoText: "Εισαγάγετε τον εκπτωτικό σας κωδικό",
     promoPlaceholder: "Κωδικός",
     apply: "Εφαρμογή",
+    stockLeft: (left: number) => `Δεν υπάρχει άλλο απόθεμα. Η ποσότητα στο καλάθι είναι ${left}.`,
+    stockGone: "Αφαιρέθηκε από το καλάθι, γιατί δεν υπάρχει πια απόθεμα.",
   },
 
   checkout: {
@@ -532,6 +567,7 @@ export const el: Dictionary = {
       delivery: "Δεν ήταν δυνατή η επιλογή τρόπου αποστολής",
       placeOrder: "Δεν ήταν δυνατή η ολοκλήρωση της παραγγελίας",
       tryAgain: "Δοκιμάστε ξανά. Αν το πρόβλημα συνεχιστεί, επικοινωνήστε μαζί μας.",
+      stock: "Δεν υπάρχει πια αρκετό απόθεμα για: {names}. Αλλάξτε την ποσότητα στο καλάθι.",
     },
   },
 

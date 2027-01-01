@@ -452,7 +452,11 @@ export function RegistrationForm({ redirectTo, initial }: RegistrationFormProps)
               </div>
             </fieldset>
 
-            {serverError && <div className="text-sm text-destructive">{serverError}</div>}
+            {serverError && (
+              <div role="alert" className="text-sm text-destructive">
+                {serverError}
+              </div>
+            )}
 
             <Button type="submit" variant="gold" size="lg" className="w-full" disabled={isPending}>
               {isPending ? t.register.submitting : t.register.submit}

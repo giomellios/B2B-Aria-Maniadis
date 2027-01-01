@@ -103,7 +103,11 @@ export function ForgotPasswordForm() {
               )}
             />
 
-            {serverError && <div className="text-sm text-destructive mt-4">{serverError}</div>}
+            {serverError && (
+              <div role="alert" className="text-sm text-destructive mt-4">
+                {serverError}
+              </div>
+            )}
           </CardContent>
           <CardFooter className="flex flex-col space-y-4 mt-4">
             <Button type="submit" className="w-full" disabled={isPending}>

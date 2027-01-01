@@ -1,14 +1,9 @@
-import {
-  Button,
-  Input,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/design-system";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/design-system";
 import { Tag } from "@/design-system/icons";
-import { applyPromotionCode, removePromotionCode } from "@/features/cart/services/cart.actions";
+import {
+  PromotionCodeForm,
+  RemovePromotionCodeForm,
+} from "@/features/cart/components/promotion-code-form";
 import { getT } from "@/lib/i18n/server";
 
 type ActiveOrder = {
@@ -39,31 +34,12 @@ export async function PromotionCode({ activeOrder }: { activeOrder: ActiveOrder 
                   <Tag className="h-4 w-4 text-success" />
                   <span className="font-medium text-sm">{code}</span>
                 </div>
-                <form action={removePromotionCode}>
-                  <input type="hidden" name="code" value={code} />
-                  <Button
-                    type="submit"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                  >
-                    {t.cart.remove}
-                  </Button>
-                </form>
+                <RemovePromotionCodeForm code={code} />
               </div>
             ))}
           </div>
         ) : (
-          <form action={applyPromotionCode} className="flex gap-2">
-            <Input
-              type="text"
-              name="code"
-              placeholder={t.cart.promoPlaceholder}
-              className="flex-1"
-              required
-            />
-            <Button type="submit">{t.cart.apply}</Button>
-          </form>
+          <PromotionCodeForm />
         )}
       </CardContent>
     </Card>

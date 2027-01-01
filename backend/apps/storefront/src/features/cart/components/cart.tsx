@@ -1,3 +1,4 @@
+import { cacheTag } from "next/cache";
 import { CartItems } from "@/features/cart/components/cart-items";
 import { OrderSummary } from "@/features/cart/components/order-summary";
 import { ReorderNotice } from "@/features/cart/components/reorder-notice";
@@ -6,6 +7,8 @@ import { getActiveOrder } from "@/features/cart/services/cart.service";
 
 export async function Cart() {
   "use cache: private";
+  cacheTag("cart");
+  cacheTag("active-order");
 
   const activeOrder = await getActiveOrder();
 
