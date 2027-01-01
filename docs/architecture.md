@@ -50,6 +50,9 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
   groups (still recognised). SKU format `<code>-<color>-<characteristic>` — changing it breaks
   re-import matching. The import tags every variant with shared facets `color` / `characteristic`
   (storefront filters); re-importing back-fills them, hand-assigned facet values are kept.
+  Products also get a `destination` value read from their name (`csv-import/destinations.ts`). An
+  existing value is reused by code or by name, whoever created it; the codes of new values must
+  match `ISLAND_RUNS` in the storefront's `features/home/data/catalogue.ts`.
 - **Members-only catalogue**: anonymous Shop API calls get `FORBIDDEN` for everything not in
   `PUBLIC_SHOP_OPERATIONS`. Every storefront catalogue query must send the customer's token —
   `"use cache"` loaders take it as an argument (`getAuthToken()`), uncached ones use
