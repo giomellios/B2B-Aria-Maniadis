@@ -4,7 +4,14 @@ import { mutate } from "@/lib/api/client";
 import { RegisterCustomerAccountMutation } from "@/features/auth/services/mutations";
 import { getRequestT } from "@/lib/i18n/server";
 import { localeRedirect } from "@/lib/i18n/redirect";
-import { DEFAULT_VIES_COUNTRY, isViesCountry, normalizeVatNumber } from "@/features/auth/vies";
+import { isPlausiblePhoneNumber } from "@/features/auth/phone";
+import { vatInvalidMessage } from "@/features/auth/schemas/registration.schema";
+import {
+  DEFAULT_VIES_COUNTRY,
+  isPlausibleVatNumber,
+  isViesCountry,
+  toStoredVatNumber,
+} from "@/features/auth/vies";
 
 export async function registerAction(
   prevState: { error?: string } | undefined,
@@ -16,14 +23,7 @@ export async function registerAction(
   const countryInput = formData.get("country");
   const country = isViesCountry(countryInput) ? countryInput : DEFAULT_VIES_COUNTRY;
   const vatInput = (formData.get("vatNumber") as string | null)?.trim() ?? "";
-  // Greek ΑΦΜ are stored as the bare 9 digits (like every existing customer); other EU numbers
-  // keep their country prefix ("DE123456789") so the admin can tell which country they are from.
-  const vatDigits = normalizeVatNumber(vatInput, country);
-  const vatNumber = !vatDigits
-    ? ""
-    : country === DEFAULT_VIES_COUNTRY
-      ? vatDigits
-      : `${country}${vatDigits}`;
+  const vatNumber = toStoredVatNumber(vatInput, country);
   const company = (formData.get("company") as string | null)?.trim() ?? "";
   const address = (formData.get("address") as string | null)?.trim() ?? "";
   const mobileNumber = (formData.get("mobileNumber") as string | null)?.trim() ?? "";
@@ -42,6 +42,14 @@ export async function registerAction(
     return {
       error: t.auth.validation.registrationFieldsRequired,
     };
+  }
+
+  if (!isPlausibleVatNumber(vatInput, country)) {
+    return { error: vatInvalidMessage(t.auth.validation, country) };
+  }
+
+  if (!isPlausiblePhoneNumber(mobileNumber)) {
+    return { error: t.auth.validation.mobileInvalid };
   }
 
   if (!password) {

@@ -21,6 +21,7 @@ import { DashboardPlugin } from "@vendure/dashboard/plugin";
 import { GraphiqlPlugin } from "@vendure/graphiql-plugin";
 import { GreekTranslationsPlugin } from "./plugins/greek-translations/greek-translations.plugin";
 import { CustomerApprovalPlugin } from "./plugins/customer-approval/customer-approval.plugin";
+import { customerApprovedHandler } from "./plugins/customer-approval/customer-approved.email-handler";
 import { RootRedirectPlugin } from "./plugins/root-redirect/root-redirect.plugin";
 import { TranslationSyncPlugin } from "./plugins/translation-sync/translation-sync.plugin";
 import { CsvImportPlugin } from "./plugins/csv-import/csv-import.plugin";
@@ -76,15 +77,18 @@ const emailTemplateVars = {
   verifyEmailAddressUrl: `${STOREFRONT_URL}/verify`,
   passwordResetUrl: `${STOREFRONT_URL}/reset-password`,
   changeEmailAddressUrl: `${STOREFRONT_URL}/account/verify-email`,
+  // Used by the "your account is approved" email, which is always Greek.
+  signInUrl: `${STOREFRONT_URL}/el/sign-in`,
 };
 // Customers are approved by an administrator (CustomerApprovalPlugin), not by clicking an
-// email link, so the "verify your email" message is never sent.
+// email link, so the "verify your email" message is never sent. They get an email on approval.
 // The order confirmation is replaced by one that is sent when the order is placed.
 const emailHandlers = [
   orderConfirmationEmailHandler,
   ...defaultEmailHandlers.filter(
     (h) => h !== emailVerificationHandler && h !== orderConfirmationHandler
   ),
+  customerApprovedHandler,
 ];
 const emailTemplateLoader = new FileBasedTemplateLoader(
   path.join(__dirname, "../static/email/templates")
@@ -93,7 +97,7 @@ localizeAccountEmails();
 
 if (!IS_DEV && !IS_WORKER && !process.env.SMTP_HOST) {
   console.warn(
-    "[vendure-config] SMTP_HOST is not set: emails (password reset, order confirmation) will NOT be sent."
+    "[vendure-config] SMTP_HOST is not set: emails (password reset, order confirmation, account approval) will NOT be sent."
   );
 }
 if (!IS_DEV && !IS_WORKER && !process.env.STOREFRONT_URL?.trim()) {
