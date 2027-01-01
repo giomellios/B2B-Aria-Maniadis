@@ -2,7 +2,7 @@ import { Customer, RequestContext, VendureEvent } from "@vendure/core";
 
 /**
  * Published when an administrator approves or revokes a B2B customer account.
- * Subscribe to it e.g. to send an "your account is approved" email.
+ * customer-approved.email-handler.ts sends the "your account is approved" email from it.
  */
 export class CustomerApprovalChangedEvent extends VendureEvent {
   constructor(

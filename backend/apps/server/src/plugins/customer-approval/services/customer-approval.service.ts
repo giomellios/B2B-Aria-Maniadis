@@ -66,8 +66,7 @@ export class CustomerApprovalService implements OnModuleInit {
     const customer = await this.getCustomerWithUser(ctx, customerId);
     const user = customer.user as User;
 
-    if (customer.customFields.approved !== true) {
-      await this.setApproved(ctx, customer, true);
+    if (await this.setApproved(ctx, customer, true)) {
       await this.historyService.createHistoryEntryForCustomer({
         ctx,
         customerId: customer.id,
@@ -102,8 +101,7 @@ export class CustomerApprovalService implements OnModuleInit {
 
   async revoke(ctx: RequestContext, customerId: ID): Promise<Customer> {
     const customer = await this.getCustomerWithUser(ctx, customerId);
-    if (customer.customFields.approved !== false) {
-      await this.setApproved(ctx, customer, false);
+    if (await this.setApproved(ctx, customer, false)) {
       // Approval and verification go together: an unverified customer gets NotVerifiedError at
       // login, which the storefront shows as "please wait for admin verification".
       await this.connection
@@ -148,12 +146,24 @@ export class CustomerApprovalService implements OnModuleInit {
     return { items, totalItems };
   }
 
-  private async setApproved(ctx: RequestContext, customer: Customer, approved: boolean) {
+  /**
+   * Sets the flag and returns whether this call changed it. The check is part of the UPDATE, so of
+   * two simultaneous approvals only one counts and the customer gets a single email.
+   */
+  private async setApproved(
+    ctx: RequestContext,
+    customer: Customer,
+    approved: boolean
+  ): Promise<boolean> {
     // Only touch the one column; saving the whole entity would also cascade into the user relation.
-    await this.connection
+    const result = await this.connection
       .getRepository(ctx, Customer)
-      .update(customer.id, { customFields: { approved } });
+      .update(
+        { id: customer.id, customFields: { approved: !approved } },
+        { customFields: { approved } }
+      );
     customer.customFields.approved = approved;
+    return result.affected === 1;
   }
 
   private async getCustomerWithUser(ctx: RequestContext, customerId: ID): Promise<Customer> {

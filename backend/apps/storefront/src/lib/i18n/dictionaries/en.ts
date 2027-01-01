@@ -220,7 +220,7 @@ export const en = {
         },
         {
           q: "How long does approval take?",
-          a: "Usually one working day. You get an email as soon as you can sign in.",
+          a: "Usually one working day.",
         },
         {
           q: "Is there a minimum order?",
@@ -645,8 +645,13 @@ export const en = {
       firstNameRequired: "First name is required",
       lastNameRequired: "Last name is required",
       vatRequired: "VAT number is required",
+      vatInvalidGreek: "This VAT number is not correct. Please check all 9 digits.",
+      vatInvalid: "This VAT number is not correct. Please check the country and the number.",
+      vatInvalidProfile:
+        "This VAT number is not correct. Greek numbers have 9 digits; numbers from other countries start with their prefix, e.g. DE123456789.",
       companyRequired: "Company is required",
       mobileRequired: "Mobile number is required",
+      mobileInvalid: "This phone number is not correct. Enter 10 to 15 digits, e.g. 6912345678.",
       addressRequired: "Address is required",
       emailRequired: "Email is required",
       allFieldsRequired: "All fields are required",
