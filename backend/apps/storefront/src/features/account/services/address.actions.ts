@@ -6,67 +6,45 @@ import {
   UpdateCustomerAddressMutation,
   DeleteCustomerAddressMutation,
 } from "@/features/account/services/mutations";
+import { getRequestT } from "@/lib/i18n/server";
+import { isAddressInputComplete, normalizeAddressInput, type AddressInput } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 
-interface AddressInput {
-  fullName: string;
-  streetLine1: string;
-  streetLine2?: string;
-  city: string;
-  province: string;
-  postalCode: string;
-  countryCode: string;
-  phoneNumber: string;
-  company?: string;
-}
+export type SaveAddressResult = { success: true; id: string } | { success: false; error: string };
 
-interface UpdateAddressInput extends AddressInput {
-  id: string;
-}
+/** Creates an address, or updates the one with the given id. Refuses incomplete addresses. */
+export async function saveAddress(address: AddressInput, id?: string): Promise<SaveAddressResult> {
+  const t = await getRequestT();
+  const input = normalizeAddressInput(address);
+  if (!isAddressInputComplete(input)) {
+    return { success: false, error: t.address.incomplete };
+  }
 
-export async function createAddress(address: AddressInput) {
-  const result = await mutate(
-    CreateCustomerAddressMutation,
-    { input: address },
-    { useAuthToken: true }
-  );
-
-  if (!result.data.createCustomerAddress) {
-    throw new Error("Failed to create address");
+  let savedId: string;
+  try {
+    if (id) {
+      const { data } = await mutate(
+        UpdateCustomerAddressMutation,
+        { input: { ...input, id } },
+        { useAuthToken: true }
+      );
+      savedId = data.updateCustomerAddress.id;
+    } else {
+      const { data } = await mutate(
+        CreateCustomerAddressMutation,
+        { input },
+        { useAuthToken: true }
+      );
+      savedId = data.createCustomerAddress.id;
+    }
+  } catch (error) {
+    console.error("saveAddress failed:", error);
+    return { success: false, error: t.checkout.errors.tryAgain };
   }
 
   revalidatePath("/[locale]/account/addresses", "page");
-  return result.data.createCustomerAddress;
-}
-
-export async function updateAddress(address: UpdateAddressInput) {
-  const { id, ...input } = address;
-
-  const result = await mutate(
-    UpdateCustomerAddressMutation,
-    {
-      input: {
-        id,
-        fullName: input.fullName,
-        streetLine1: input.streetLine1,
-        streetLine2: input.streetLine2,
-        city: input.city,
-        province: input.province,
-        postalCode: input.postalCode,
-        countryCode: input.countryCode,
-        phoneNumber: input.phoneNumber,
-        company: input.company,
-      },
-    },
-    { useAuthToken: true }
-  );
-
-  if (!result.data.updateCustomerAddress) {
-    throw new Error("Failed to update address");
-  }
-
-  revalidatePath("/[locale]/account/addresses", "page");
-  return result.data.updateCustomerAddress;
+  revalidatePath("/[locale]/checkout", "page");
+  return { success: true, id: savedId };
 }
 
 export async function deleteAddress(id: string) {

@@ -11,23 +11,16 @@ import {
   SetOrderCarrierDetailsMutation,
 } from "@/features/checkout/services/mutations";
 import { GetActiveOrderStateQuery } from "@/features/checkout/services/queries";
-import { CreateCustomerAddressMutation } from "@/features/account/server";
 import { revalidatePath, updateTag } from "next/cache";
 import { localeRedirect } from "@/lib/i18n/redirect";
 import { errorText, transitionErrorText } from "@/lib/i18n/error-text";
 import { getRequestT } from "@/lib/i18n/server";
-
-interface AddressInput {
-  fullName: string;
-  streetLine1: string;
-  streetLine2?: string;
-  city: string;
-  province: string;
-  postalCode: string;
-  countryCode: string;
-  phoneNumber: string;
-  company?: string;
-}
+import {
+  isAddressInputComplete,
+  isOrderAddressComplete,
+  normalizeAddressInput,
+  type AddressInput,
+} from "@/lib/utils";
 
 export type CheckoutActionResult = { success: true } | { success: false; error: string };
 
@@ -42,16 +35,26 @@ async function reopenOrderForChanges() {
   }
 }
 
-export async function setShippingAddress(
+/**
+ * Sets the delivery and the billing address of the order (pass the same one twice when they don't
+ * differ). Both are checked here too, because the browser's check can be bypassed.
+ */
+export async function setOrderAddresses(
   shippingAddress: AddressInput,
-  useSameForBilling: boolean
+  billingAddress: AddressInput
 ): Promise<CheckoutActionResult> {
   const t = await getRequestT();
+  const shippingInput = normalizeAddressInput(shippingAddress);
+  const billingInput = normalizeAddressInput(billingAddress);
+  if (!isAddressInputComplete(shippingInput) || !isAddressInputComplete(billingInput)) {
+    return { success: false, error: t.address.incomplete };
+  }
+
   try {
     await reopenOrderForChanges();
     const shippingResult = await mutate(
       SetOrderShippingAddressMutation,
-      { input: shippingAddress },
+      { input: shippingInput },
       { useAuthToken: true }
     );
     const shipping = shippingResult.data.setOrderShippingAddress;
@@ -62,16 +65,21 @@ export async function setShippingAddress(
       };
     }
 
-    if (useSameForBilling) {
-      await mutate(
-        SetOrderBillingAddressMutation,
-        { input: shippingAddress },
-        { useAuthToken: true }
-      );
+    const billingResult = await mutate(
+      SetOrderBillingAddressMutation,
+      { input: billingInput },
+      { useAuthToken: true }
+    );
+    const billing = billingResult.data.setOrderBillingAddress;
+    if (billing.__typename !== "Order") {
+      return {
+        success: false,
+        error: errorText(billing, t, t.checkout.errors.billingAddress),
+      };
     }
   } catch (error) {
-    console.error("setShippingAddress failed:", error);
-    return { success: false, error: t.checkout.errors.address };
+    console.error("setOrderAddresses failed:", error);
+    return { success: false, error: t.checkout.errors.tryAgain };
   }
 
   revalidatePath("/[locale]/checkout", "page");
@@ -123,21 +131,6 @@ export async function setShippingMethod(
   return { success: true };
 }
 
-export async function createCustomerAddress(address: AddressInput) {
-  const result = await mutate(
-    CreateCustomerAddressMutation,
-    { input: address },
-    { useAuthToken: true }
-  );
-
-  if (!result.data.createCustomerAddress) {
-    throw new Error("Failed to create customer address");
-  }
-
-  revalidatePath("/[locale]/checkout", "page");
-  return result.data.createCustomerAddress;
-}
-
 /**
  * Moves the order to ArrangingPayment (unless a previous attempt already did) and adds the payment.
  * Redirects to the confirmation page on success. On failure the order goes back to AddingItems, so
@@ -148,6 +141,12 @@ export async function placeOrder(paymentMethodCode: string): Promise<CheckoutAct
   let orderCode: string;
   try {
     const { data } = await query(GetActiveOrderStateQuery, {}, { useAuthToken: true });
+    if (
+      !isOrderAddressComplete(data.activeOrder?.shippingAddress) ||
+      !isOrderAddressComplete(data.activeOrder?.billingAddress)
+    ) {
+      return { success: false, error: t.checkout.errors.incompleteAddress };
+    }
     if (data.activeOrder?.state !== "ArrangingPayment") {
       const transition = await mutate(
         TransitionOrderToStateMutation,

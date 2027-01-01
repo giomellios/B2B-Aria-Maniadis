@@ -4,7 +4,10 @@ import { Msg } from "@/lib/i18n/msg";
 export type OrderTotalsData = {
   currencyCode: string;
   subTotal: number;
+  /** Delivery cost after any discount on it. */
   shipping: number;
+  /** One per chosen delivery method, with its price before discounts; empty until one is chosen. */
+  shippingLines?: ReadonlyArray<{ price: number }> | null;
   totalWithTax: number;
   taxSummary?: ReadonlyArray<{
     description: string;
@@ -17,10 +20,24 @@ export type OrderTotalsData = {
   }> | null;
 };
 
+/** One row per VAT rate. Zero amounts are left out, unless there is no VAT at all. */
+function getVatRows(order: OrderTotalsData) {
+  const rows: { rate: number; total: number }[] = [];
+  for (const { taxRate, taxTotal } of order.taxSummary ?? []) {
+    const row = rows.find((r) => r.rate === taxRate);
+    if (row) row.total += taxTotal;
+    else rows.push({ rate: taxRate, total: taxTotal });
+  }
+  const charged = rows.filter((row) => row.total !== 0);
+  if (charged.length > 0) return charged;
+  // A single 0 row: hiding it would also hide a problem in the tax settings.
+  return [rows[0] ?? { rate: 0, total: 0 }];
+}
+
 /**
  * Subtotal, discount, shipping and VAT rows shared by the cart, checkout and order pages.
  * Wholesale prices are shown without VAT; VAT is added here, one row per rate, and the grand total
- * (OrderGrandTotal) includes it. Rows add up: subtotal + shipping + VAT = total.
+ * (OrderGrandTotal) includes it. Rows add up: subtotal + discounts + shipping + VAT = total.
  */
 export function OrderTotalsBreakdown({
   order,
@@ -32,16 +49,15 @@ export function OrderTotalsBreakdown({
   shippingFallback: string;
   className?: string;
 }) {
-  const vatRows = (order.taxSummary ?? []).reduce<{ rate: number; total: number }[]>(
-    (rows, { taxRate, taxTotal }) => {
-      const row = rows.find((r) => r.rate === taxRate);
-      if (row) row.total += taxTotal;
-      else rows.push({ rate: taxRate, total: taxTotal });
-      return rows;
-    },
-    []
-  );
-  if (vatRows.length === 0) vatRows.push({ rate: 0, total: 0 });
+  const shippingLines = order.shippingLines ?? [];
+  const discountTotal = (order.discounts ?? []).reduce((sum, { amount }) => sum + amount, 0);
+  // order.subTotal and order.shipping already include the discounts, which have rows of their own
+  // below: show both as they were before them.
+  const shipping =
+    shippingLines.length > 0
+      ? shippingLines.reduce((sum, { price }) => sum + price, 0)
+      : order.shipping;
+  const subTotal = order.subTotal + order.shipping - discountTotal - shipping;
 
   return (
     <div className={className}>
@@ -50,7 +66,7 @@ export function OrderTotalsBreakdown({
           <Msg k="common.subtotalNet" />
         </span>
         <span>
-          <Price value={order.subTotal} currencyCode={order.currencyCode} />
+          <Price value={subTotal} currencyCode={order.currencyCode} />
         </span>
       </div>
       {order.discounts?.map((discount, index) => (
@@ -66,14 +82,16 @@ export function OrderTotalsBreakdown({
           <Msg k="common.shippingNet" />
         </span>
         <span>
-          {order.shipping > 0 ? (
-            <Price value={order.shipping} currencyCode={order.currencyCode} />
+          {shipping > 0 ? (
+            <Price value={shipping} currencyCode={order.currencyCode} />
+          ) : shippingLines.length > 0 ? (
+            <Msg k="common.free" />
           ) : (
             shippingFallback
           )}
         </span>
       </div>
-      {vatRows.map((row) => (
+      {getVatRows(order).map((row) => (
         <div key={row.rate} className="flex justify-between text-sm">
           <span className="text-muted-foreground">
             <Msg k="common.vat" /> {row.rate}%

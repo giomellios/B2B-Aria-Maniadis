@@ -508,12 +508,17 @@ export const en = {
     address: {
       selectSaved: "Select a saved address",
       sameForBilling: "Use same address for billing",
-      continueWithSelected: "Continue with selected address",
       addNew: "Add new address",
       addNewText: "Fill in the form below to add a new shipping address",
       addShipping: "Add shipping address",
       addShippingText: "Fill in the form below to add your shipping address",
-      createError: "Error creating address",
+      saveError: "The address was not saved",
+      selectBilling: "Billing address",
+      addBillingText: "Fill in the form below to add a billing address",
+      completeTitle: "Complete the address",
+      completeText: "Some details of this address are missing. Fill them in to continue.",
+      incomplete: "Some details of this address are missing",
+      complete: "Complete",
     },
     delivery: {
       none: "No shipping methods available. Please check your address.",
@@ -533,6 +538,9 @@ export const en = {
       contact: "Contact",
       shippingAddress: "Shipping address",
       noShippingAddress: "No shipping address set",
+      billingAddress: "Billing address",
+      noBillingAddress: "No billing address set",
+      sameAsShipping: "Same as the shipping address",
       deliveryMethod: "Delivery method",
       noDeliveryMethod: "No delivery method selected",
       paymentMethod: "Payment method",
@@ -543,6 +551,9 @@ export const en = {
     },
     errors: {
       address: "Could not save the shipping address",
+      billingAddress: "Could not save the billing address",
+      incompleteAddress:
+        "Some details of the shipping or billing address are missing. Fill them in and try again.",
       delivery: "Could not set the delivery method",
       placeOrder: "Could not place the order",
       tryAgain: "Please try again. If it keeps failing, contact us.",
@@ -559,6 +570,13 @@ export const en = {
     continueShopping: "Continue shopping",
   },
 
+  paymentInstructions: {
+    title: "Payment details",
+    reference: "Payment reference (order number)",
+    copy: "Copy",
+    copied: "Copied",
+  },
+
   address: {
     fullName: "Full name",
     company: "Company",
@@ -572,7 +590,6 @@ export const en = {
     fullNameRequired: "Full name is required",
     streetRequired: "Street address is required",
     cityRequired: "City is required",
-    provinceRequired: "State / province is required",
     postalCodeRequired: "Postal code is required",
     countryRequired: "Country is required",
     phoneRequired: "Phone number is required",
@@ -581,6 +598,7 @@ export const en = {
     noCountry: "No country found.",
     save: "Save address",
     update: "Update address",
+    incomplete: "Fill in the full name, street, city, postal code, country and phone number.",
   },
 
   auth: {
