@@ -1,4 +1,5 @@
 import { ResultOf } from "@/lib/api/graphql";
+import type { SavedAddress } from "@/lib/utils";
 import { GetActiveOrderForCheckoutQuery } from "@/features/checkout/services/queries";
 
 export type CheckoutOrder = NonNullable<
@@ -7,21 +8,6 @@ export type CheckoutOrder = NonNullable<
 export type OrderLine = CheckoutOrder["lines"][number];
 export type ShippingAddress = CheckoutOrder["shippingAddress"];
 export type BillingAddress = CheckoutOrder["billingAddress"];
-
-export interface CustomerAddress {
-  id: string;
-  fullName?: string | null;
-  company?: string | null;
-  streetLine1: string;
-  streetLine2?: string | null;
-  city?: string | null;
-  province?: string | null;
-  postalCode?: string | null;
-  country: { id: string; code: string; name: string };
-  phoneNumber?: string | null;
-  defaultShippingAddress?: boolean | null;
-  defaultBillingAddress?: boolean | null;
-}
 
 export interface Country {
   id: string;
@@ -45,11 +31,12 @@ export interface PaymentMethod {
   description?: string | null;
   isEligible: boolean;
   eligibilityMessage?: string | null;
+  paymentInstructions?: string | null;
 }
 
 export interface CheckoutContextType {
   order: CheckoutOrder;
-  addresses: CustomerAddress[];
+  addresses: SavedAddress[];
   countries: Country[];
   shippingMethods: ShippingMethod[];
   paymentMethods: PaymentMethod[];

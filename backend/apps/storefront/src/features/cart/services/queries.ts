@@ -18,6 +18,9 @@ export const GetActiveOrderQuery = graphql(`
         taxRate
         taxTotal
       }
+      shippingLines {
+        price
+      }
       currencyCode
       couponCodes
       discounts {

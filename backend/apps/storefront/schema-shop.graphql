@@ -1202,6 +1202,11 @@ type PaymentMethodQuote {
   description: String!
   isEligible: Boolean!
   eligibilityMessage: String
+
+  """
+  How to pay with this method, e.g. the shop's bank account. Null when the shop wrote none.
+  """
+  paymentInstructions: String
   customFields: JSON
 }
 
@@ -2719,6 +2724,11 @@ type Order implements Node {
 
   """Tracking for this order, once the shop has added a tracking number."""
   tracking: OrderTracking
+
+  """
+  How to pay, e.g. the shop's bank account. Null once the payment is settled or cancelled.
+  """
+  paymentInstructions: OrderPaymentInstructions
   customFields: OrderCustomFields
 }
 
@@ -3742,6 +3752,17 @@ type OrderTracking {
   True when url already opens this shipment; otherwise the customer types the number there.
   """
   urlIncludesNumber: Boolean!
+}
+
+"""How the customer pays for an order that is not paid yet."""
+type OrderPaymentInstructions {
+  """
+  The shop's text, e.g. bank, account holder and IBAN. May have several lines.
+  """
+  text: String!
+
+  """What the customer writes as the payment reference: the order's code."""
+  reference: String!
 }
 
 input ProductVariantFilterParameter {

@@ -33,7 +33,7 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
 | `category-filters` | Extra Collection filter (`product-name-collection-filter.ts`) for auto-filling categories. Dashboard: Catalog › Collections › Filters. |
 | `product-image-filter` | Exposes `Product.featuredAssetId` / `ProductVariant.featuredAssetId` in the Admin API so product/variant lists can sort by image (DESC = without image first) and filter `isNull`. Dashboard column "Εικόνα" (✓ / "Χωρίς εικόνα"). |
 | `order-notifications` | Dashboard bell alert "Νέα παραγγελία" for placed orders no admin has seen. Internal `Order.adminSeenAt`; Admin API `unseenOrders` / `markOrdersSeen` (ReadOrder). Opening an order marks it seen. |
-| `checkout-options` | Payment handlers (above). `ShippingMethod.requiresCarrierDetails` + `Order.carrierDetails` — "Μεταφορική" asks for the customer's transport company, enforced by an `OrderProcess` on → ArrangingPayment. `CheckoutOptionsSeedService` creates methods on first start. Tracking: admin-only `Order.trackingNumber` + `ShippingMethod.trackingUrl` (`{code}` = number), exposed read-only as Shop API `Order.tracking`. |
+| `checkout-options` | Payment handlers (above). `ShippingMethod.requiresCarrierDetails` + `Order.carrierDetails` — "Μεταφορική" asks for the customer's transport company, enforced by an `OrderProcess` on → ArrangingPayment. `CheckoutOptionsSeedService` creates methods on first start. Tracking: admin-only `Order.trackingNumber` + `ShippingMethod.trackingUrl` (`{code}` = number), exposed read-only as Shop API `Order.tracking`. Bank details: translated `PaymentMethod.paymentInstructions`, written in the Dashboard, exposed as Shop API `PaymentMethodQuote.paymentInstructions` and `Order.paymentInstructions` (null once the payment is settled). |
 | `facet-comments` | FacetValue custom fields `commentEnabled` / `commentRequired` / `commentLabel` / `commentPlaceholder`. Variants tagged with such a value (directly or via product) ask the customer for a comment, stored in `OrderLine.customFields.comment`. An `OrderInterceptor` refuses Shop API lines missing a required comment. Dashboard block "Σχόλια πελάτη" on order detail. |
 | `search/` | `b2b-search-strategy.ts` (partial-SKU `ILIKE` + `priceRangeWithTax` filter) and `b2b-search.plugin.ts` (`B2BSearchPlugin`, only extends Shop API `SearchInput` with `priceRangeWithTax`). |
 
@@ -61,6 +61,12 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
 - **Checkout seed**: methods matched by code, never updated. On the first boot that creates them it
   also removes every other shipping method and disables every other payment method — a one-time
   cleanup; don't make it run on every boot. Shipping prices start at 0; the admin sets real rates.
+- **Order confirmation email**: `orderConfirmationEmailHandler` (checkout-options) replaces Vendure's
+  handler, which waits for the payment to be settled. Ours sends it when the order is placed, with the
+  payment instructions, and not again on settlement.
+- **Addresses**: name, street, city, postcode, country and phone are required in the address book and in
+  checkout. The rules live in the storefront's `lib/utils/address.ts` and are checked again in the server
+  actions; the Shop API itself still accepts incomplete addresses.
 - **Tracking links**: ΕΛΤΑ / SPEEDEX have no shipment deep link, so `trackingUrl` defaults are the
   carriers' search pages (storefront shows the number with a copy button). Put `{code}` in a method's
   tracking page in the Dashboard if a direct link becomes available.

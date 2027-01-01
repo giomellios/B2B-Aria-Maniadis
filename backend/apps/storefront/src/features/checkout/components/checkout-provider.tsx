@@ -5,15 +5,15 @@ import { CheckoutContext } from "@/features/checkout/hooks/use-checkout";
 import type {
   CheckoutOrder,
   Country,
-  CustomerAddress,
   PaymentMethod,
   ShippingMethod,
 } from "@/features/checkout/types";
+import type { SavedAddress } from "@/lib/utils";
 
 interface CheckoutProviderProps {
   children: ReactNode;
   order: CheckoutOrder;
-  addresses: CustomerAddress[];
+  addresses: SavedAddress[];
   countries: Country[];
   shippingMethods: ShippingMethod[];
   paymentMethods: PaymentMethod[];

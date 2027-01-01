@@ -3,6 +3,7 @@
 import { Button, RadioGroup, RadioGroupItem, Label, Card } from "@/design-system";
 import { CreditCard } from "@/design-system/icons";
 import { useCheckout } from "@/features/checkout/hooks/use-checkout";
+import { PaymentInstructions } from "@/components/shared/payment-instructions";
 import { useT } from "@/lib/i18n/provider";
 
 interface PaymentStepProps {
@@ -10,8 +11,11 @@ interface PaymentStepProps {
 }
 
 export default function PaymentStep({ onComplete }: PaymentStepProps) {
-  const { paymentMethods, selectedPaymentMethodCode, setSelectedPaymentMethodCode } = useCheckout();
-  const t = useT().checkout.payment;
+  const { order, paymentMethods, selectedPaymentMethodCode, setSelectedPaymentMethodCode } =
+    useCheckout();
+  const dict = useT();
+  const t = dict.checkout.payment;
+  const selectedMethod = paymentMethods.find((m) => m.code === selectedPaymentMethodCode);
 
   const handleContinue = () => {
     if (!selectedPaymentMethodCode) return;
@@ -51,6 +55,13 @@ export default function PaymentStep({ onComplete }: PaymentStepProps) {
           </Label>
         ))}
       </RadioGroup>
+
+      {selectedMethod?.paymentInstructions && (
+        <div className="rounded-md border p-4">
+          <h4 className="mb-2 font-medium">{dict.paymentInstructions.title}</h4>
+          <PaymentInstructions text={selectedMethod.paymentInstructions} reference={order.code} />
+        </div>
+      )}
 
       <Button onClick={handleContinue} disabled={!selectedPaymentMethodCode} className="w-full">
         {t.continue}

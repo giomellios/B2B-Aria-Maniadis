@@ -2,6 +2,10 @@ import { LanguageCode, PluginCommonModule, VendurePlugin } from "@vendure/core";
 
 import { shopApiExtensions } from "./api/api-extensions";
 import { OrderTrackingShopResolver } from "./api/order-tracking.resolver";
+import {
+  OrderPaymentInstructionsShopResolver,
+  PaymentMethodInstructionsShopResolver,
+} from "./api/payment-instructions.resolver";
 import { carrierDetailsOrderProcess } from "./config/carrier-details-order-process";
 import {
   bankTransferPaymentHandler,
@@ -9,6 +13,7 @@ import {
 } from "./config/payment-handlers";
 import { MAX_CARRIER_DETAILS_LENGTH } from "./constants";
 import { CheckoutOptionsSeedService } from "./services/checkout-options-seed.service";
+import { PaymentInstructionsService } from "./services/payment-instructions.service";
 import "./types";
 
 /**
@@ -17,6 +22,10 @@ import "./types";
  * - Shipping: ΕΛΤΑ, SPEEDEX and "Μεταφορική" (the customer's own transport company, typed into
  *   Order.customFields.carrierDetails; required when ShippingMethod.customFields.requiresCarrierDetails).
  * - Payment: bank deposit and cash on delivery, both settled by the admin in the Dashboard.
+ * - Payment instructions: the admin writes how to pay on each payment method, per language
+ *   (PaymentMethod.customFields.paymentInstructions, e.g. the bank account). Customers read it through
+ *   the Shop API fields PaymentMethodQuote.paymentInstructions and Order.paymentInstructions, and in
+ *   the order confirmation email (orderConfirmationEmailHandler, registered in vendure-config.ts).
  * - Tracking: the admin types the tracking number on the order (Order.customFields.trackingNumber,
  *   admin-only) and sets each shipping method's tracking page (ShippingMethod.customFields.trackingUrl,
  *   "{code}" = the number). Customers read it through the Shop API field Order.tracking.
@@ -25,10 +34,14 @@ import "./types";
 @VendurePlugin({
   imports: [PluginCommonModule],
   compatibility: "^3.0.0",
-  providers: [CheckoutOptionsSeedService],
+  providers: [CheckoutOptionsSeedService, PaymentInstructionsService],
   shopApiExtensions: {
     schema: shopApiExtensions,
-    resolvers: [OrderTrackingShopResolver],
+    resolvers: [
+      OrderTrackingShopResolver,
+      OrderPaymentInstructionsShopResolver,
+      PaymentMethodInstructionsShopResolver,
+    ],
   },
   configuration: (config) => {
     config.paymentOptions.paymentMethodHandlers.push(
@@ -81,6 +94,31 @@ import "./types";
           languageCode: LanguageCode.el,
           value:
             "Η σελίδα εντοπισμού της εταιρείας που βλέπει ο πελάτης. Γράψτε {code} εκεί που μπαίνει ο αριθμός αποστολής, π.χ. https://example.com/track?id={code}· χωρίς {code} ο πελάτης πληκτρολογεί τον αριθμό εκεί.",
+        },
+      ],
+    });
+
+    config.customFields.PaymentMethod.push({
+      name: "paymentInstructions",
+      type: "localeText",
+      nullable: true,
+      public: false,
+      // The default input for localeText has a single line, which would drop the line breaks.
+      ui: { component: "textarea-form-input" },
+      label: [
+        { languageCode: LanguageCode.en, value: "Payment instructions" },
+        { languageCode: LanguageCode.el, value: "Οδηγίες πληρωμής" },
+      ],
+      description: [
+        {
+          languageCode: LanguageCode.en,
+          value:
+            "Shown to the customer at checkout, on the unpaid order and in the confirmation email, e.g. bank, account holder and IBAN, one per line. The order number is added automatically as the reference.",
+        },
+        {
+          languageCode: LanguageCode.el,
+          value:
+            "Εμφανίζονται στον πελάτη στο ταμείο, στην ανεξόφλητη παραγγελία και στο email επιβεβαίωσης, π.χ. τράπεζα, δικαιούχος και IBAN, ένα σε κάθε γραμμή. Ο αριθμός παραγγελίας προστίθεται αυτόματα ως αιτιολογία.",
         },
       ],
     });

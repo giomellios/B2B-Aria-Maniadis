@@ -98,12 +98,28 @@ export const GetActiveOrderForCheckoutQuery = graphql(`
   }
 `);
 
-/** Just the active order's state, for the checkout actions. */
+/** The active order's state and addresses, for the checks of the checkout actions. */
 export const GetActiveOrderStateQuery = graphql(`
   query GetActiveOrderState {
     activeOrder {
       id
       state
+      shippingAddress {
+        fullName
+        streetLine1
+        city
+        postalCode
+        country
+        phoneNumber
+      }
+      billingAddress {
+        fullName
+        streetLine1
+        city
+        postalCode
+        country
+        phoneNumber
+      }
     }
   }
 `);
@@ -142,7 +158,21 @@ export const GetOrderByCodeQuery = graphql(`
       id
       code
       state
+      subTotal
+      shipping
       totalWithTax
+      taxSummary {
+        description
+        taxRate
+        taxTotal
+      }
+      discounts {
+        description
+        amount
+      }
+      shippingLines {
+        price
+      }
       currencyCode
       customFields {
         carrierDetails

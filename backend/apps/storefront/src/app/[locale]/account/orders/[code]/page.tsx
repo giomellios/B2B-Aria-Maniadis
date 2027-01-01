@@ -14,6 +14,7 @@ import {
 import Image from "next/image";
 import { getActiveCustomerCustomFields, requireActiveCustomer } from "@/features/auth/server";
 import { notFound } from "next/navigation";
+import { getOrderPaymentInstructions } from "@/lib/queries/payment-instructions";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { format } from "@/lib/i18n/dictionaries";
 import { Price } from "@/components/shared/price";
@@ -23,6 +24,7 @@ import { formatDate } from "@/lib/utils";
 import { Link } from "@/lib/i18n/navigation";
 import { getOrderLineImagePreview } from "@/lib/utils";
 import { OrderGrandTotal, OrderTotalsBreakdown } from "@/components/shared/order-totals";
+import { PaymentInstructions } from "@/components/shared/payment-instructions";
 
 type OrderDetailPageProps = PageProps<"/[locale]/account/orders/[code]">;
 
@@ -41,9 +43,10 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
   const [locale, dict] = await Promise.all([getLocale(), getT()]);
   const t = dict.account.order;
 
-  const [order, customerFields] = await Promise.all([
+  const [order, customerFields, paymentInstructions] = await Promise.all([
     getOrderDetail(code),
     getActiveCustomerCustomFields(),
+    getOrderPaymentInstructions(code),
   ]);
 
   if (!order || order.customer?.id !== activeCustomer.id) {
@@ -190,6 +193,21 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
                 {order.billingAddress.phoneNumber && (
                   <p className="mt-2">{order.billingAddress.phoneNumber}</p>
                 )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* How to pay, until the shop has settled the payment */}
+          {paymentInstructions && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{dict.paymentInstructions.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PaymentInstructions
+                  text={paymentInstructions.text}
+                  reference={paymentInstructions.reference}
+                />
               </CardContent>
             </Card>
           )}
