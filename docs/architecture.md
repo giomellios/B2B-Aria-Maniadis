@@ -44,6 +44,8 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
   `NotVerifiedError` at login (storefront shows "wait for admin verification"). Never re-enable the
   `emailVerificationHandler`, never make `approved` writable through the API. Unapproved customers
   cannot complete a password reset.
+- **New-order email** (`order-notifications`, Greek, `new-order` template): sent to `ORDER_NOTIFICATION_EMAIL` once per
+  placed order, not again on settlement. Unset = no email. The Dashboard link uses `PUBLIC_SERVER_URL`, else Render's URL.
 - **CSV import** runs on the worker: dev starts it via `npm run dev:server`; in production the worker
   must be deployed too, or imports stay PENDING. New products use the shared option groups
   `color` / `characteristic`; products imported before Sept 2026 keep per-product `color-<code>`

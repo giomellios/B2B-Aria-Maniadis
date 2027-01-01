@@ -32,6 +32,7 @@ import { MembersOnlyPlugin } from "./plugins/members-only/members-only.plugin";
 import { FacetCommentsPlugin } from "./plugins/facet-comments/facet-comments.plugin";
 import { CheckoutOptionsPlugin } from "./plugins/checkout-options/checkout-options.plugin";
 import { OrderNotificationsPlugin } from "./plugins/order-notifications/order-notifications.plugin";
+import { createNewOrderEmailHandler } from "./plugins/order-notifications/new-order.email-handler";
 import { ProductImageFilterPlugin } from "./plugins/product-image-filter/product-image-filter.plugin";
 import "dotenv/config";
 import path from "path";
@@ -97,6 +98,27 @@ if (!IS_DEV && !IS_WORKER && !process.env.SMTP_HOST) {
 if (!IS_DEV && !IS_WORKER && !process.env.STOREFRONT_URL?.trim()) {
   console.warn(
     "[vendure-config] STOREFRONT_URL is not set: links and the logo in emails will point to http://localhost:3001."
+  );
+}
+
+// The "new order" email to the shop. In dev it always goes to the /mailbox.
+const orderNotificationEmail =
+  process.env.ORDER_NOTIFICATION_EMAIL?.trim() || (IS_DEV ? "shop@example.com" : "");
+// Render sets RENDER_EXTERNAL_URL itself; PUBLIC_SERVER_URL is for any other host or a custom domain.
+const publicServerUrl =
+  withTrailingSlash(process.env.PUBLIC_SERVER_URL) ??
+  withTrailingSlash(process.env.RENDER_EXTERNAL_URL) ??
+  (IS_DEV ? `http://localhost:${serverPort}/` : undefined);
+if (orderNotificationEmail) {
+  emailHandlers.push(
+    createNewOrderEmailHandler({
+      recipient: orderNotificationEmail,
+      dashboardUrl: publicServerUrl && `${publicServerUrl}dashboard`,
+    })
+  );
+} else if (!IS_WORKER) {
+  console.warn(
+    "[vendure-config] ORDER_NOTIFICATION_EMAIL is not set: the shop gets no email when an order is placed."
   );
 }
 

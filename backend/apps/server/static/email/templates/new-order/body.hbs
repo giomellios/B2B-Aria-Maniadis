@@ -1,0 +1,84 @@
+{{> header title="Νέα παραγγελία" }}
+
+<mj-section background-color="#ffffff">
+    <mj-column>
+        <mj-text font-size="20px" font-weight="600" line-height="28px">
+            Νέα παραγγελία{{#if who}} από {{ who }}{{/if}}
+        </mj-text>
+        <mj-text line-height="24px">
+            Κωδικός: <strong>{{ order.code }}</strong><br />
+            Σύνολο: <strong>{{ formatMoney order.totalWithTax order.currencyCode 'el-GR' }}</strong>
+            {{#if paymentMethods}}<br />Πληρωμή: {{ paymentMethods }}{{/if}}
+            {{#if shippingMethods}}<br />Αποστολή: {{ shippingMethods }}{{/if}}
+            {{#if order.customFields.carrierDetails}}<br />Μεταφορική εταιρεία: {{ order.customFields.carrierDetails }}{{/if}}
+        </mj-text>
+        {{#if orderUrl}}
+        <mj-button href="{{ orderUrl }}" align="left">Άνοιγμα παραγγελίας</mj-button>
+        {{/if}}
+    </mj-column>
+</mj-section>
+
+<mj-section background-color="#ffffff">
+    <mj-column>
+        <mj-text line-height="24px">
+            <h3>Πελάτης</h3>
+            {{#with order.customer}}
+            {{#if customFields.company}}{{ customFields.company }}<br />{{/if}}
+            {{#if ../contactName}}{{ ../contactName }}<br />{{/if}}
+            {{#if customFields.vatNumber}}ΑΦΜ: {{ customFields.vatNumber }}<br />{{/if}}
+            {{#if phoneNumber}}Τηλέφωνο: {{ phoneNumber }}<br />{{/if}}
+            <a href="mailto:{{ emailAddress }}">{{ emailAddress }}</a>
+            {{/with}}
+        </mj-text>
+    </mj-column>
+    <mj-column>
+        <mj-text line-height="24px">
+            <h3>Διεύθυνση αποστολής</h3>
+            {{#with order.shippingAddress}}
+            {{#if company}}{{ company }}<br />{{/if}}
+            {{#if fullName}}{{ fullName }}<br />{{/if}}
+            {{#if streetLine1}}{{ streetLine1 }}<br />{{/if}}
+            {{#if streetLine2}}{{ streetLine2 }}<br />{{/if}}
+            {{ postalCode }} {{ city }}<br />
+            {{#if province}}{{ province }}<br />{{/if}}
+            {{#if country}}{{ country }}<br />{{/if}}
+            {{#if phoneNumber}}Τηλέφωνο: {{ phoneNumber }}{{/if}}
+            {{/with}}
+        </mj-text>
+    </mj-column>
+</mj-section>
+
+<mj-section background-color="#ffffff">
+    <mj-column>
+        <mj-text>
+            <h3>Προϊόντα</h3>
+        </mj-text>
+        <mj-table cellpadding="6px" line-height="20px">
+            {{#each order.lines}}
+            <tr style="border-bottom: 1px solid #e0dcd5; vertical-align: top;">
+                <td>
+                    {{ productVariant.name }}<br />
+                    <small>{{ productVariant.sku }}</small>
+                    {{#if customFields.comment}}<br /><small>Σχόλιο: {{ customFields.comment }}</small>{{/if}}
+                </td>
+                <td style="text-align: right; white-space: nowrap;">{{ quantity }} τεμ.</td>
+                <td style="text-align: right; white-space: nowrap;">{{ formatMoney discountedLinePrice ../order.currencyCode 'el-GR' }}</td>
+            </tr>
+            {{/each}}
+            <tr>
+                <td colspan="2">Μεταφορικά</td>
+                <td style="text-align: right; white-space: nowrap;">{{ formatMoney order.shipping order.currencyCode 'el-GR' }}</td>
+            </tr>
+            <tr>
+                <td colspan="2">Σύνολο χωρίς ΦΠΑ</td>
+                <td style="text-align: right; white-space: nowrap;">{{ formatMoney order.total order.currencyCode 'el-GR' }}</td>
+            </tr>
+            <tr style="font-weight: bold;">
+                <td colspan="2">Σύνολο με ΦΠΑ</td>
+                <td style="text-align: right; white-space: nowrap;">{{ formatMoney order.totalWithTax order.currencyCode 'el-GR' }}</td>
+            </tr>
+        </mj-table>
+    </mj-column>
+</mj-section>
+
+{{> footer }}

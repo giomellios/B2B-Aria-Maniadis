@@ -26,6 +26,12 @@ declare global {
       STOREFRONT_URL?: string;
       /** Sender for outgoing emails, e.g. "ARIA Bags & Hats" <orders@example.gr> */
       EMAIL_FROM?: string;
+      /** Who gets the "new order" email: one address, or several separated by commas */
+      ORDER_NOTIFICATION_EMAIL?: string;
+      /** Public URL of this server, for Dashboard links in emails (default: Render's own URL) */
+      PUBLIC_SERVER_URL?: string;
+      /** Set by Render */
+      RENDER_EXTERNAL_URL?: string;
       /** SMTP settings — emails are only sent outside dev when SMTP_HOST is set */
       SMTP_HOST?: string;
       SMTP_PORT?: string;
