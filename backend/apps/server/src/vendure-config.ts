@@ -14,6 +14,7 @@ import {
   EmailPluginOptions,
   emailVerificationHandler,
   FileBasedTemplateLoader,
+  orderConfirmationHandler,
 } from "@vendure/email-plugin";
 import { AssetServerPlugin, configureS3AssetStorage } from "@vendure/asset-server-plugin";
 import { DashboardPlugin } from "@vendure/dashboard/plugin";
@@ -30,6 +31,7 @@ import { B2BSearchPlugin } from "./plugins/search/b2b-search.plugin";
 import { CategoryFiltersPlugin } from "./plugins/category-filters/category-filters.plugin";
 import { MembersOnlyPlugin } from "./plugins/members-only/members-only.plugin";
 import { FacetCommentsPlugin } from "./plugins/facet-comments/facet-comments.plugin";
+import { orderConfirmationEmailHandler } from "./plugins/checkout-options/config/order-confirmation-email-handler";
 import { CheckoutOptionsPlugin } from "./plugins/checkout-options/checkout-options.plugin";
 import { OrderNotificationsPlugin } from "./plugins/order-notifications/order-notifications.plugin";
 import { createNewOrderEmailHandler } from "./plugins/order-notifications/new-order.email-handler";
@@ -81,8 +83,12 @@ const emailTemplateVars = {
 };
 // Customers are approved by an administrator (CustomerApprovalPlugin), not by clicking an
 // email link, so the "verify your email" message is never sent. They get an email on approval.
+// The order confirmation is replaced by one that is sent when the order is placed.
 const emailHandlers = [
-  ...defaultEmailHandlers.filter((h) => h !== emailVerificationHandler),
+  orderConfirmationEmailHandler,
+  ...defaultEmailHandlers.filter(
+    (h) => h !== emailVerificationHandler && h !== orderConfirmationHandler
+  ),
   customerApprovedHandler,
 ];
 const emailTemplateLoader = new FileBasedTemplateLoader(

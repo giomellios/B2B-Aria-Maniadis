@@ -3,14 +3,36 @@
 import { useState } from "react";
 import { Button } from "@/design-system";
 import { toast } from "sonner";
-import { Spinner, MapPin, Truck, CreditCard, Edit, Mail } from "@/design-system/icons";
+import { Spinner, MapPin, Truck, CreditCard, Edit, Mail, Receipt } from "@/design-system/icons";
 import { useCheckout } from "@/features/checkout/hooks/use-checkout";
 import { placeOrder as placeOrderAction } from "@/features/checkout/services/checkout.actions";
 import { Price } from "@/components/shared/price";
 import { useT } from "@/lib/i18n/provider";
+import {
+  formatCityLine,
+  isOrderAddressComplete,
+  isSameOrderAddress,
+  type OrderAddress,
+} from "@/lib/utils";
 
 interface ReviewStepProps {
   onEditStep: (step: "contact" | "shipping" | "delivery" | "payment") => void;
+}
+
+function ReviewAddress({ address }: { address: OrderAddress }) {
+  return (
+    <div className="wrap-anywhere">
+      <p className="font-medium">{address.fullName}</p>
+      {address.company && <p className="text-muted-foreground">{address.company}</p>}
+      <p className="text-muted-foreground">
+        {address.streetLine1}
+        {address.streetLine2 && `, ${address.streetLine2}`}
+      </p>
+      <p className="text-muted-foreground">{formatCityLine(address)}</p>
+      <p className="text-muted-foreground">{address.country}</p>
+      <p className="text-muted-foreground">{address.phoneNumber}</p>
+    </div>
+  );
 }
 
 export default function ReviewStep({ onEditStep }: ReviewStepProps) {
@@ -22,6 +44,9 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
   const selectedPaymentMethod = paymentMethods.find(
     (method) => method.code === selectedPaymentMethodCode
   );
+
+  const hasAddresses =
+    isOrderAddressComplete(order.shippingAddress) && isOrderAddressComplete(order.billingAddress);
 
   const handlePlaceOrder = async () => {
     if (!selectedPaymentMethodCode) return;
@@ -40,7 +65,7 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
       <h3 className="font-semibold text-lg">{r.title}</h3>
 
       <div
-        className={`grid grid-cols-1 gap-6 ${isGuest ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}
+        className={`grid grid-cols-1 gap-6 ${isGuest ? "md:grid-cols-2 lg:grid-cols-3" : "md:grid-cols-2"}`}
       >
         {isGuest && order.customer && (
           <div className="space-y-3">
@@ -70,20 +95,8 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
             <h4 className="font-medium">{r.shippingAddress}</h4>
           </div>
           {order.shippingAddress ? (
-            <div className="text-sm space-y-3 wrap-anywhere">
-              <div>
-                <p className="font-medium">{order.shippingAddress.fullName}</p>
-                <p className="text-muted-foreground">
-                  {order.shippingAddress.streetLine1}
-                  {order.shippingAddress.streetLine2 && `, ${order.shippingAddress.streetLine2}`}
-                </p>
-                <p className="text-muted-foreground">
-                  {order.shippingAddress.city}, {order.shippingAddress.province}{" "}
-                  {order.shippingAddress.postalCode}
-                </p>
-                <p className="text-muted-foreground">{order.shippingAddress.country}</p>
-                <p className="text-muted-foreground">{order.shippingAddress.phoneNumber}</p>
-              </div>
+            <div className="text-sm space-y-3">
+              <ReviewAddress address={order.shippingAddress} />
               <Button variant="outline" size="sm" onClick={() => onEditStep("shipping")}>
                 <Edit className="h-4 w-4 mr-1" />
                 {t.common.edit}
@@ -91,6 +104,30 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">{r.noShippingAddress}</p>
+          )}
+        </div>
+
+        {/* Billing Address */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Receipt className="h-5 w-5 text-muted-foreground" />
+            <h4 className="font-medium">{r.billingAddress}</h4>
+          </div>
+          {order.billingAddress ? (
+            <div className="text-sm space-y-3">
+              {order.shippingAddress &&
+              isSameOrderAddress(order.shippingAddress, order.billingAddress) ? (
+                <p className="text-muted-foreground">{r.sameAsShipping}</p>
+              ) : (
+                <ReviewAddress address={order.billingAddress} />
+              )}
+              <Button variant="outline" size="sm" onClick={() => onEditStep("shipping")}>
+                <Edit className="h-4 w-4 mr-1" />
+                {t.common.edit}
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">{r.noBillingAddress}</p>
           )}
         </div>
 
@@ -155,10 +192,7 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
       <Button
         onClick={handlePlaceOrder}
         disabled={
-          loading ||
-          !order.shippingAddress ||
-          !order.shippingLines?.length ||
-          !selectedPaymentMethodCode
+          loading || !hasAddresses || !order.shippingLines?.length || !selectedPaymentMethodCode
         }
         size="lg"
         className="w-full"
@@ -167,7 +201,7 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
         {r.placeOrder}
       </Button>
 
-      {(!order.shippingAddress || !order.shippingLines?.length || !selectedPaymentMethodCode) && (
+      {(!hasAddresses || !order.shippingLines?.length || !selectedPaymentMethodCode) && (
         <p className="text-sm text-destructive text-center">{r.incomplete}</p>
       )}
     </div>

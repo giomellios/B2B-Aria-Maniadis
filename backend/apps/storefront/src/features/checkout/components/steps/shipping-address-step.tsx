@@ -1,542 +1,231 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import {
   Button,
-  Input,
-  Label,
-  RadioGroup,
-  RadioGroupItem,
-  Card,
   Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-  Field,
-  FieldLabel,
-  FieldError,
-  FieldGroup,
 } from "@/design-system";
-import { useForm, Controller } from "react-hook-form";
 import { toast } from "sonner";
 import { Spinner } from "@/design-system/icons";
 import { useRouter } from "next/navigation";
+import { AddressForm } from "@/components/shared/address-form";
+import { saveAddress } from "@/features/account";
+import { AddressPicker } from "@/features/checkout/components/address-picker";
 import { useCheckout } from "@/features/checkout/hooks/use-checkout";
-import {
-  setShippingAddress,
-  createCustomerAddress,
-} from "@/features/checkout/services/checkout.actions";
-import { CountrySelect } from "@/components/shared/country-select";
+import { setOrderAddresses } from "@/features/checkout/services/checkout.actions";
 import { useT } from "@/lib/i18n/provider";
+import {
+  findSavedAddress,
+  isSameOrderAddress,
+  isSavedAddressComplete,
+  type AddressInput,
+  type SavedAddress,
+} from "@/lib/utils";
 
 interface ShippingAddressStepProps {
   onComplete: () => void;
 }
 
-interface AddressFormData {
-  fullName: string;
-  streetLine1: string;
-  streetLine2?: string;
-  city: string;
-  province: string;
-  postalCode: string;
-  countryCode: string;
-  phoneNumber: string;
-  company?: string;
-}
+type AddressKind = "shipping" | "billing";
 
 export default function ShippingAddressStep({ onComplete }: ShippingAddressStepProps) {
   const router = useRouter();
   const t = useT();
   const a = t.checkout.address;
   const { addresses, countries, order, isGuest } = useCheckout();
-  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(() => {
-    if (order.shippingAddress) {
-      const matchingAddress = addresses.find(
-        (a) =>
-          a.streetLine1 === order.shippingAddress?.streetLine1 &&
-          a.postalCode === order.shippingAddress?.postalCode
-      );
-      if (matchingAddress) return matchingAddress.id;
-    }
-    const defaultAddress = addresses.find((a) => a.defaultShippingAddress);
-    return defaultAddress?.id || null;
+
+  // Coming back to this step shows the addresses already on the order.
+  const [shippingId, setShippingId] = useState<string | null>(
+    () =>
+      (
+        findSavedAddress(addresses, order.shippingAddress) ??
+        addresses.find((address) => address.defaultShippingAddress)
+      )?.id ?? null
+  );
+  const [sameForBilling, setSameForBilling] = useState(
+    () =>
+      !order.shippingAddress?.streetLine1 ||
+      !order.billingAddress?.streetLine1 ||
+      isSameOrderAddress(order.shippingAddress, order.billingAddress)
+  );
+  const [billingId, setBillingId] = useState<string | null>(() => {
+    const onOrder = sameForBilling ? undefined : findSavedAddress(addresses, order.billingAddress);
+    return (onOrder ?? addresses.find((address) => address.defaultBillingAddress))?.id ?? null;
   });
-  const [dialogOpen, setDialogOpen] = useState(addresses.length === 0 && !isGuest);
-  const [loading, setLoading] = useState(false);
+  // The address form: for which choice, and the saved address to complete (none = a new one).
+  const [dialog, setDialog] = useState<{ kind: AddressKind; address?: SavedAddress } | null>(
+    addresses.length === 0 && !isGuest ? { kind: "shipping" } : null
+  );
+  const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [useSameForBilling, setUseSameForBilling] = useState(true);
+  const [refreshing, startRefresh] = useTransition();
+
+  const shippingAddress = addresses.find((address) => address.id === shippingId);
+  const billingAddress = sameForBilling
+    ? shippingAddress
+    : addresses.find((address) => address.id === billingId);
 
   // The company the customer registered with: new addresses start with it.
   const customerCompany = order.customer?.customFields?.company?.trim() || "";
-
-  const getDefaultFormValues = (): Partial<AddressFormData> => {
-    const customerFullName = order.customer
-      ? `${order.customer.firstName} ${order.customer.lastName}`.trim()
-      : "";
-
-    if (isGuest && order.shippingAddress?.streetLine1) {
-      return {
-        fullName: order.shippingAddress.fullName || customerFullName,
-        streetLine1: order.shippingAddress.streetLine1 || "",
-        streetLine2: order.shippingAddress.streetLine2 || "",
-        city: order.shippingAddress.city || "",
-        province: order.shippingAddress.province || "",
-        postalCode: order.shippingAddress.postalCode || "",
-        countryCode:
-          countries.find((c) => c.name === order.shippingAddress?.country)?.code ||
-          countries[0]?.code ||
-          "US",
-        phoneNumber: order.shippingAddress.phoneNumber || order.customer?.phoneNumber || "",
-        company: order.shippingAddress.company || customerCompany,
-      };
-    }
-    return {
-      fullName: customerFullName,
-      company: customerCompany,
-      countryCode: countries[0]?.code || "US",
-      phoneNumber: order.customer?.phoneNumber || "",
-    };
+  const newAddressValues: Partial<AddressInput> = {
+    fullName: order.customer ? `${order.customer.firstName} ${order.customer.lastName}`.trim() : "",
+    company: customerCompany,
+    phoneNumber: order.customer?.phoneNumber || "",
   };
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-    control,
-  } = useForm<AddressFormData>({
-    defaultValues: getDefaultFormValues(),
+  const toInput = (address: SavedAddress): AddressInput => ({
+    fullName: address.fullName || "",
+    company: address.company || customerCompany,
+    streetLine1: address.streetLine1,
+    streetLine2: address.streetLine2 || "",
+    city: address.city || "",
+    province: address.province || "",
+    postalCode: address.postalCode || "",
+    countryCode: address.country.code,
+    phoneNumber: address.phoneNumber || "",
   });
 
-  const handleSelectExistingAddress = async () => {
-    if (!selectedAddressId) return;
-
-    setLoading(true);
+  const submitAddresses = async (shipping: AddressInput, billing: AddressInput) => {
+    setSubmitting(true);
     try {
-      const selectedAddress = addresses.find((a) => a.id === selectedAddressId);
-      if (!selectedAddress) return;
-
-      const result = await setShippingAddress(
-        {
-          fullName: selectedAddress.fullName || "",
-          company: selectedAddress.company || customerCompany,
-          streetLine1: selectedAddress.streetLine1,
-          streetLine2: selectedAddress.streetLine2 || "",
-          city: selectedAddress.city || "",
-          province: selectedAddress.province || "",
-          postalCode: selectedAddress.postalCode || "",
-          countryCode: selectedAddress.country.code,
-          phoneNumber: selectedAddress.phoneNumber || "",
-        },
-        useSameForBilling
-      );
+      const result = await setOrderAddresses(shipping, billing);
       if (!result.success) {
         toast.error(t.checkout.errors.address, { description: result.error });
         return;
       }
-
       router.refresh();
       onComplete();
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
-  const onSaveNewAddress = async (data: AddressFormData) => {
+  const handleContinue = async () => {
+    if (!shippingAddress || !billingAddress) return;
+    // Addresses saved before all fields were required: have them completed first.
+    if (!isSavedAddressComplete(shippingAddress)) {
+      setDialog({ kind: "shipping", address: shippingAddress });
+      return;
+    }
+    if (!isSavedAddressComplete(billingAddress)) {
+      setDialog({ kind: "billing", address: billingAddress });
+      return;
+    }
+    await submitAddresses(toInput(shippingAddress), toInput(billingAddress));
+  };
+
+  const handleSaveAddress = async (data: AddressInput) => {
+    if (!dialog) return;
     setSaving(true);
     try {
-      const newAddress = await createCustomerAddress(data);
-      setDialogOpen(false);
-      reset();
-      router.refresh();
-      setSelectedAddressId(newAddress.id);
-    } catch (error) {
-      console.error("Error creating address:", error);
-      alert(`${a.createError}: ${error instanceof Error ? error.message : t.common.unknownError}`);
+      const result = await saveAddress(data, dialog.address?.id);
+      if (!result.success) {
+        toast.error(a.saveError, { description: result.error });
+        return;
+      }
+      if (dialog.kind === "billing") setBillingId(result.id);
+      else setShippingId(result.id);
+      setDialog(null);
+      // The saved address arrives with the refreshed page; until then there is nothing to submit.
+      startRefresh(() => router.refresh());
     } finally {
       setSaving(false);
     }
   };
 
-  const onSubmitGuestAddress = async (data: AddressFormData) => {
-    setLoading(true);
-    try {
-      const result = await setShippingAddress(data, useSameForBilling);
-      if (!result.success) {
-        toast.error(t.checkout.errors.address, { description: result.error });
-        return;
-      }
-      router.refresh();
-      onComplete();
-    } finally {
-      setLoading(false);
-    }
-  };
-
   if (isGuest) {
     return (
-      <div className="space-y-6">
-        <form onSubmit={handleSubmit(onSubmitGuestAddress)}>
-          <FieldGroup>
-            <div className="grid grid-cols-2 gap-4">
-              <Field className="col-span-2">
-                <FieldLabel htmlFor="fullName">{t.address.fullName} *</FieldLabel>
-                <Input
-                  id="fullName"
-                  {...register("fullName", { required: t.address.fullNameRequired })}
-                />
-                <FieldError>{errors.fullName?.message}</FieldError>
-              </Field>
-
-              <Field className="col-span-2">
-                <FieldLabel htmlFor="company">{t.address.company}</FieldLabel>
-                <Input id="company" {...register("company")} />
-              </Field>
-
-              <Field className="col-span-2">
-                <FieldLabel htmlFor="streetLine1">{t.address.streetLine1} *</FieldLabel>
-                <Input
-                  id="streetLine1"
-                  {...register("streetLine1", { required: t.address.streetRequired })}
-                />
-                <FieldError>{errors.streetLine1?.message}</FieldError>
-              </Field>
-
-              <Field className="col-span-2">
-                <FieldLabel htmlFor="streetLine2">{t.address.streetLine2}</FieldLabel>
-                <Input id="streetLine2" {...register("streetLine2")} />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="city">{t.address.city} *</FieldLabel>
-                <Input id="city" {...register("city", { required: t.address.cityRequired })} />
-                <FieldError>{errors.city?.message}</FieldError>
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="province">{t.address.province}</FieldLabel>
-                <Input id="province" {...register("province")} />
-                <FieldError>{errors.province?.message}</FieldError>
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="postalCode">{t.address.postalCode} *</FieldLabel>
-                <Input
-                  id="postalCode"
-                  {...register("postalCode", { required: t.address.postalCodeRequired })}
-                />
-                <FieldError>{errors.postalCode?.message}</FieldError>
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="countryCode">{t.address.country} *</FieldLabel>
-                <Controller
-                  name="countryCode"
-                  control={control}
-                  rules={{ required: t.address.countryRequired }}
-                  render={({ field }) => (
-                    <CountrySelect
-                      countries={countries}
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      disabled={loading}
-                    />
-                  )}
-                />
-                <FieldError>{errors.countryCode?.message}</FieldError>
-              </Field>
-
-              <Field className="col-span-2">
-                <FieldLabel htmlFor="phoneNumber">{t.address.phoneNumber} *</FieldLabel>
-                <Input
-                  id="phoneNumber"
-                  type="tel"
-                  {...register("phoneNumber", { required: t.address.phoneRequired })}
-                />
-                <FieldError>{errors.phoneNumber?.message}</FieldError>
-              </Field>
-            </div>
-
-            <div className="flex items-center space-x-2 mt-4">
-              <Checkbox
-                id="same-billing-guest"
-                checked={useSameForBilling}
-                onCheckedChange={(checked) => setUseSameForBilling(checked === true)}
-              />
-              <label
-                htmlFor="same-billing-guest"
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-              >
-                {a.sameForBilling}
-              </label>
-            </div>
-
-            <Button type="submit" disabled={loading} className="w-full mt-4">
-              {loading && <Spinner className="mr-2 h-4 w-4 animate-spin" />}
-              {t.common.continue}
-            </Button>
-          </FieldGroup>
-        </form>
-      </div>
+      <AddressForm
+        countries={countries}
+        defaultValues={newAddressValues}
+        onSubmit={(data) => submitAddresses(data, data)}
+        isSubmitting={submitting}
+        submitLabel={t.common.continue}
+      />
     );
   }
 
+  const dialogTitle = dialog?.address
+    ? a.completeTitle
+    : dialog?.kind === "shipping" && addresses.length === 0
+      ? a.addShipping
+      : a.addNew;
+  const dialogText = dialog?.address
+    ? a.completeText
+    : dialog?.kind === "billing"
+      ? a.addBillingText
+      : addresses.length === 0
+        ? a.addShippingText
+        : a.addNewText;
+
   return (
     <div className="space-y-6">
-      {addresses.length > 0 && (
-        <div className="space-y-4">
-          <h3 className="font-semibold">{a.selectSaved}</h3>
-          <RadioGroup value={selectedAddressId || ""} onValueChange={setSelectedAddressId}>
-            {addresses.map((address) => (
-              <div key={address.id} className="flex min-w-0 items-start space-x-3">
-                <RadioGroupItem value={address.id} id={address.id} className="mt-1" />
-                <Label htmlFor={address.id} className="min-w-0 flex-1 cursor-pointer">
-                  <Card className="min-w-0 p-4">
-                    <div className="leading-tight space-y-0 wrap-anywhere">
-                      <p className="font-medium">{address.fullName}</p>
-                      {address.company && (
-                        <p className="text-sm text-muted-foreground">{address.company}</p>
-                      )}
-                      <p className="text-sm text-muted-foreground">
-                        {address.streetLine1}
-                        {address.streetLine2 && `, ${address.streetLine2}`}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {address.city}, {address.province} {address.postalCode}
-                      </p>
-                      <p className="text-sm text-muted-foreground">{address.country.name}</p>
-                      <p className="text-sm text-muted-foreground">{address.phoneNumber}</p>
-                    </div>
-                  </Card>
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
+      <AddressPicker
+        name="shipping"
+        title={addresses.length > 0 ? a.selectSaved : a.addShipping}
+        addresses={addresses}
+        selectedId={shippingId}
+        onSelect={setShippingId}
+        onAddNew={() => setDialog({ kind: "shipping" })}
+        onComplete={(address) => setDialog({ kind: "shipping", address })}
+      />
 
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="same-billing"
-              checked={useSameForBilling}
-              onCheckedChange={(checked) => setUseSameForBilling(checked === true)}
-            />
-            <label
-              htmlFor="same-billing"
-              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-            >
-              {a.sameForBilling}
-            </label>
-          </div>
+      <div className="flex items-center space-x-2">
+        <Checkbox
+          id="same-billing"
+          checked={sameForBilling}
+          onCheckedChange={(checked) => setSameForBilling(checked === true)}
+        />
+        <label
+          htmlFor="same-billing"
+          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+        >
+          {a.sameForBilling}
+        </label>
+      </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button
-              onClick={handleSelectExistingAddress}
-              disabled={!selectedAddressId || loading}
-              className="max-sm:h-auto max-sm:min-h-10 max-sm:whitespace-normal sm:flex-1"
-            >
-              {loading && <Spinner className="mr-2 h-4 w-4 animate-spin" />}
-              {a.continueWithSelected}
-            </Button>
-
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <Button type="button" variant="outline">
-                  {a.addNew}
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                <form onSubmit={handleSubmit(onSaveNewAddress)}>
-                  <DialogHeader>
-                    <DialogTitle>{a.addNew}</DialogTitle>
-                    <DialogDescription>{a.addNewText}</DialogDescription>
-                  </DialogHeader>
-
-                  <FieldGroup className="my-6">
-                    <div className="grid grid-cols-2 gap-4">
-                      <Field className="col-span-2">
-                        <FieldLabel htmlFor="fullName">{t.address.fullName}</FieldLabel>
-                        <Input id="fullName" {...register("fullName")} />
-                        <FieldError>{errors.fullName?.message}</FieldError>
-                      </Field>
-
-                      <Field className="col-span-2">
-                        <FieldLabel htmlFor="company">{t.address.company}</FieldLabel>
-                        <Input id="company" {...register("company")} />
-                      </Field>
-
-                      <Field className="col-span-2">
-                        <FieldLabel htmlFor="streetLine1">{t.address.streetLine1} *</FieldLabel>
-                        <Input
-                          id="streetLine1"
-                          {...register("streetLine1", { required: t.address.streetRequired })}
-                        />
-                        <FieldError>{errors.streetLine1?.message}</FieldError>
-                      </Field>
-
-                      <Field className="col-span-2">
-                        <FieldLabel htmlFor="streetLine2">{t.address.streetLine2}</FieldLabel>
-                        <Input id="streetLine2" {...register("streetLine2")} />
-                      </Field>
-
-                      <Field>
-                        <FieldLabel htmlFor="city">{t.address.city}</FieldLabel>
-                        <Input id="city" {...register("city")} />
-                        <FieldError>{errors.city?.message}</FieldError>
-                      </Field>
-
-                      <Field>
-                        <FieldLabel htmlFor="province">{t.address.province}</FieldLabel>
-                        <Input id="province" {...register("province")} />
-                        <FieldError>{errors.province?.message}</FieldError>
-                      </Field>
-
-                      <Field>
-                        <FieldLabel htmlFor="postalCode">{t.address.postalCode}</FieldLabel>
-                        <Input id="postalCode" {...register("postalCode")} />
-                        <FieldError>{errors.postalCode?.message}</FieldError>
-                      </Field>
-
-                      <Field>
-                        <FieldLabel htmlFor="countryCode">{t.address.country} *</FieldLabel>
-                        <Controller
-                          name="countryCode"
-                          control={control}
-                          rules={{ required: t.address.countryRequired }}
-                          render={({ field }) => (
-                            <CountrySelect
-                              countries={countries}
-                              value={field.value}
-                              onValueChange={field.onChange}
-                              disabled={saving}
-                            />
-                          )}
-                        />
-                        <FieldError>{errors.countryCode?.message}</FieldError>
-                      </Field>
-
-                      <Field className="col-span-2">
-                        <FieldLabel htmlFor="phoneNumber">{t.address.phoneNumber}</FieldLabel>
-                        <Input id="phoneNumber" type="tel" {...register("phoneNumber")} />
-                        <FieldError>{errors.phoneNumber?.message}</FieldError>
-                      </Field>
-                    </div>
-                  </FieldGroup>
-
-                  <DialogFooter>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setDialogOpen(false)}
-                      disabled={saving}
-                    >
-                      {t.common.cancel}
-                    </Button>
-                    <Button type="submit" disabled={saving}>
-                      {saving && <Spinner className="mr-2 h-4 w-4 animate-spin" />}
-                      {t.address.save}
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </div>
+      {!sameForBilling && (
+        <AddressPicker
+          name="billing"
+          title={a.selectBilling}
+          addresses={addresses}
+          selectedId={billingId}
+          onSelect={setBillingId}
+          onAddNew={() => setDialog({ kind: "billing" })}
+          onComplete={(address) => setDialog({ kind: "billing", address })}
+        />
       )}
 
-      {addresses.length === 0 && (
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <form onSubmit={handleSubmit(onSaveNewAddress)}>
-              <DialogHeader>
-                <DialogTitle>{a.addShipping}</DialogTitle>
-                <DialogDescription>{a.addShippingText}</DialogDescription>
-              </DialogHeader>
+      <Button
+        onClick={handleContinue}
+        disabled={!shippingAddress || !billingAddress || submitting || refreshing}
+        className="w-full"
+      >
+        {(submitting || refreshing) && <Spinner className="mr-2 h-4 w-4 animate-spin" />}
+        {t.common.continue}
+      </Button>
 
-              <FieldGroup className="my-6">
-                <div className="grid grid-cols-2 gap-4">
-                  <Field className="col-span-2">
-                    <FieldLabel htmlFor="fullName">{t.address.fullName}</FieldLabel>
-                    <Input id="fullName" {...register("fullName")} />
-                    <FieldError>{errors.fullName?.message}</FieldError>
-                  </Field>
-
-                  <Field className="col-span-2">
-                    <FieldLabel htmlFor="company">{t.address.company}</FieldLabel>
-                    <Input id="company" {...register("company")} />
-                  </Field>
-
-                  <Field className="col-span-2">
-                    <FieldLabel htmlFor="streetLine1">{t.address.streetLine1} *</FieldLabel>
-                    <Input
-                      id="streetLine1"
-                      {...register("streetLine1", { required: t.address.streetRequired })}
-                    />
-                    <FieldError>{errors.streetLine1?.message}</FieldError>
-                  </Field>
-
-                  <Field className="col-span-2">
-                    <FieldLabel htmlFor="streetLine2">{t.address.streetLine2}</FieldLabel>
-                    <Input id="streetLine2" {...register("streetLine2")} />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="city">{t.address.city}</FieldLabel>
-                    <Input id="city" {...register("city")} />
-                    <FieldError>{errors.city?.message}</FieldError>
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="province">{t.address.province}</FieldLabel>
-                    <Input id="province" {...register("province")} />
-                    <FieldError>{errors.province?.message}</FieldError>
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="postalCode">{t.address.postalCode}</FieldLabel>
-                    <Input id="postalCode" {...register("postalCode")} />
-                    <FieldError>{errors.postalCode?.message}</FieldError>
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="countryCode">{t.address.country} *</FieldLabel>
-                    <Controller
-                      name="countryCode"
-                      control={control}
-                      rules={{ required: t.address.countryRequired }}
-                      render={({ field }) => (
-                        <CountrySelect
-                          countries={countries}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          disabled={saving}
-                        />
-                      )}
-                    />
-                    <FieldError>{errors.countryCode?.message}</FieldError>
-                  </Field>
-
-                  <Field className="col-span-2">
-                    <FieldLabel htmlFor="phoneNumber">{t.address.phoneNumber}</FieldLabel>
-                    <Input id="phoneNumber" type="tel" {...register("phoneNumber")} />
-                    <FieldError>{errors.phoneNumber?.message}</FieldError>
-                  </Field>
-                </div>
-              </FieldGroup>
-
-              <DialogFooter>
-                <Button type="submit" disabled={saving} className="w-full">
-                  {saving && <Spinner className="mr-2 h-4 w-4 animate-spin" />}
-                  {t.address.save}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      )}
+      <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{dialogTitle}</DialogTitle>
+            <DialogDescription>{dialogText}</DialogDescription>
+          </DialogHeader>
+          <AddressForm
+            countries={countries}
+            address={dialog?.address}
+            defaultValues={newAddressValues}
+            onSubmit={handleSaveAddress}
+            onCancel={() => setDialog(null)}
+            isSubmitting={saving}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

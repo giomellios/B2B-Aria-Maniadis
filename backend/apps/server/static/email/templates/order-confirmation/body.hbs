@@ -89,6 +89,18 @@
     </mj-column>
 </mj-section>
 
+{{#if paymentInstructionLines.length }}
+<mj-section>
+    <mj-column>
+        <mj-text>
+            <h3>How to pay</h3>
+            {{#each paymentInstructionLines }}{{ this }}<br />{{/each}}
+            <p>Payment reference: <strong>{{ order.code }}</strong></p>
+        </mj-text>
+    </mj-column>
+</mj-section>
+{{/if}}
+
 <mj-section>
     <mj-column>
         <mj-text>

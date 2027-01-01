@@ -1,5 +1,6 @@
 import type {
   CustomOrderFields,
+  CustomPaymentMethodFieldsTranslation,
   CustomShippingMethodFields,
 } from "@vendure/core/dist/entity/custom-entity-fields";
 
@@ -10,6 +11,10 @@ declare module "@vendure/core/dist/entity/custom-entity-fields" {
     /** The carrier's tracking page; "{code}" in it is replaced by the order's tracking number. */
     trackingUrl: string | null;
   }
+  interface CustomPaymentMethodFieldsTranslation {
+    /** How to pay with this method, e.g. the shop's bank account. Shown to the customer. */
+    paymentInstructions: string | null;
+  }
   interface CustomOrderFields {
     /** The customer's transport company and its details, for "Μεταφορική" shipping. */
     carrierDetails: string | null;
@@ -18,4 +23,4 @@ declare module "@vendure/core/dist/entity/custom-entity-fields" {
   }
 }
 
-export type { CustomOrderFields, CustomShippingMethodFields };
+export type { CustomOrderFields, CustomPaymentMethodFieldsTranslation, CustomShippingMethodFields };

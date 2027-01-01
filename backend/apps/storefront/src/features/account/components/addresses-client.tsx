@@ -28,17 +28,17 @@ import {
   DropdownMenuTrigger,
 } from "@/design-system";
 import { Plus, MoreVertical, Home, CreditCard, Edit, Trash } from "@/design-system/icons";
-import type { ComponentProps } from "react";
-import { AddressForm } from "@/features/account/components/address-form";
+import { toast } from "sonner";
+import { AddressForm } from "@/components/shared/address-form";
 import {
-  createAddress,
-  updateAddress,
+  saveAddress,
   deleteAddress,
   setDefaultShippingAddress,
   setDefaultBillingAddress,
 } from "@/features/account/services/address.actions";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
+import { formatCityLine, type AddressInput, type SavedAddress } from "@/lib/utils";
 
 interface Country {
   id: string;
@@ -46,23 +46,8 @@ interface Country {
   name: string;
 }
 
-interface CustomerAddress {
-  id: string;
-  fullName?: string | null;
-  company?: string | null;
-  streetLine1: string;
-  streetLine2?: string | null;
-  city?: string | null;
-  province?: string | null;
-  postalCode?: string | null;
-  country: { id: string; code: string; name: string };
-  phoneNumber?: string | null;
-  defaultShippingAddress?: boolean | null;
-  defaultBillingAddress?: boolean | null;
-}
-
 interface AddressesClientProps {
-  addresses: CustomerAddress[];
+  addresses: SavedAddress[];
   countries: Country[];
 }
 
@@ -71,7 +56,7 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
   const { account, common } = useT();
   const t = account.addresses;
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingAddress, setEditingAddress] = useState<CustomerAddress | null>(null);
+  const [editingAddress, setEditingAddress] = useState<SavedAddress | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [addressToDelete, setAddressToDelete] = useState<string | null>(null);
@@ -86,7 +71,7 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
     setDialogOpen(true);
   };
 
-  const handleEdit = (address: CustomerAddress) => {
+  const handleEdit = (address: SavedAddress) => {
     setEditingAddress(address);
     setDialogOpen(true);
   };
@@ -139,20 +124,17 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
     }
   };
 
-  const handleSubmit: ComponentProps<typeof AddressForm>["onSubmit"] = async (data) => {
+  const handleSubmit = async (data: AddressInput) => {
     setIsSubmitting(true);
     try {
-      if (editingAddress) {
-        await updateAddress({ ...data, id: data.id ?? editingAddress.id });
-      } else {
-        await createAddress(data);
+      const result = await saveAddress(data, editingAddress?.id);
+      if (!result.success) {
+        toast.error(t.saveError, { description: result.error });
+        return;
       }
       router.refresh();
       setDialogOpen(false);
       setEditingAddress(null);
-    } catch (error) {
-      console.error("Error saving address:", error);
-      alert(`${t.saveError}: ${error instanceof Error ? error.message : common.unknownError}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -248,9 +230,7 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
                     {address.streetLine1}
                     {address.streetLine2 && `, ${address.streetLine2}`}
                   </p>
-                  <p>
-                    {address.city}, {address.province} {address.postalCode}
-                  </p>
+                  <p>{formatCityLine(address)}</p>
                   <p>{address.country.name}</p>
                   <p>{address.phoneNumber}</p>
                 </div>

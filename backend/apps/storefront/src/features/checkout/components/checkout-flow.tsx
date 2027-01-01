@@ -10,6 +10,7 @@ import ReviewStep from "@/features/checkout/components/steps/review-step";
 import OrderSummary from "@/features/checkout/components/order-summary";
 import { useCheckout } from "@/features/checkout/hooks/use-checkout";
 import { useT } from "@/lib/i18n/provider";
+import { isOrderAddressComplete } from "@/lib/utils";
 
 type CheckoutStep = "contact" | "shipping" | "delivery" | "payment" | "review";
 
@@ -37,7 +38,11 @@ export default function CheckoutFlow() {
       }
     }
 
-    if (order.shippingAddress?.streetLine1 && order.shippingAddress?.country) {
+    // An incomplete address (saved before all fields were required) has to be completed first.
+    if (
+      isOrderAddressComplete(order.shippingAddress) &&
+      isOrderAddressComplete(order.billingAddress)
+    ) {
       if (!isGuest || completed.has("contact")) {
         completed.add("shipping");
         current = "delivery";

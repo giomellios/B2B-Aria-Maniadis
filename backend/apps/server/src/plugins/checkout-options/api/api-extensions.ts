@@ -13,8 +13,23 @@ export const shopApiExtensions = gql`
     urlIncludesNumber: Boolean!
   }
 
+  "How the customer pays for an order that is not paid yet."
+  type OrderPaymentInstructions {
+    "The shop's text, e.g. bank, account holder and IBAN. May have several lines."
+    text: String!
+    "What the customer writes as the payment reference: the order's code."
+    reference: String!
+  }
+
   extend type Order {
     "Tracking for this order, once the shop has added a tracking number."
     tracking: OrderTracking
+    "How to pay, e.g. the shop's bank account. Null once the payment is settled or cancelled."
+    paymentInstructions: OrderPaymentInstructions
+  }
+
+  extend type PaymentMethodQuote {
+    "How to pay with this method, e.g. the shop's bank account. Null when the shop wrote none."
+    paymentInstructions: String
   }
 `;

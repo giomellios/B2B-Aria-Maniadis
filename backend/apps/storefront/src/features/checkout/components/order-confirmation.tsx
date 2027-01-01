@@ -2,13 +2,16 @@ import { getOrderByCode } from "@/features/checkout/services/checkout.service";
 import { Button, Card, CardContent, CardHeader, CardTitle, Separator } from "@/design-system";
 import { Check } from "@/design-system/icons";
 import { Link } from "@/lib/i18n/navigation";
+import { getOrderPaymentInstructions } from "@/lib/queries/payment-instructions";
 import { getT } from "@/lib/i18n/server";
 import Image from "next/image";
 import { Price } from "@/components/shared/price";
 import { LineComment } from "@/components/shared/line-comment";
+import { OrderGrandTotal, OrderTotalsBreakdown } from "@/components/shared/order-totals";
+import { PaymentInstructions } from "@/components/shared/payment-instructions";
 import { notFound } from "next/navigation";
 
-import { getOrderLineImagePreview } from "@/lib/utils";
+import { formatCityLine, getOrderLineImagePreview } from "@/lib/utils";
 import { requireActiveCustomer } from "@/features/auth/server";
 
 export async function OrderConfirmation({
@@ -28,6 +31,8 @@ export async function OrderConfirmation({
     notFound();
   }
 
+  const paymentInstructions = await getOrderPaymentInstructions(code);
+
   return (
     <div className="frame mt-header pt-8 pb-20">
       <div className="max-w-3xl mx-auto">
@@ -42,6 +47,20 @@ export async function OrderConfirmation({
             {t.orderConfirmation.thanks} <span className="font-semibold">{order.code}</span>
           </p>
         </div>
+
+        {paymentInstructions && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>{t.paymentInstructions.title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <PaymentInstructions
+                text={paymentInstructions.text}
+                reference={paymentInstructions.reference}
+              />
+            </CardContent>
+          </Card>
+        )}
 
         <Card className="mb-6">
           <CardHeader>
@@ -90,12 +109,11 @@ export async function OrderConfirmation({
 
             <Separator />
 
-            <div className="flex justify-between font-semibold text-lg">
-              <span>{t.common.total}</span>
-              <span>
-                <Price value={order.totalWithTax} currencyCode={order.currencyCode} />
-              </span>
-            </div>
+            <OrderTotalsBreakdown order={order} shippingFallback="—" />
+
+            <Separator />
+
+            <OrderGrandTotal order={order} />
           </CardContent>
         </Card>
 
@@ -111,8 +129,7 @@ export async function OrderConfirmation({
                 {order.shippingAddress.streetLine2 && `, ${order.shippingAddress.streetLine2}`}
               </p>
               <p className="text-sm text-muted-foreground">
-                {order.shippingAddress.city}, {order.shippingAddress.province}{" "}
-                {order.shippingAddress.postalCode}
+                {formatCityLine(order.shippingAddress)}
               </p>
               <p className="text-sm text-muted-foreground">{order.shippingAddress.country}</p>
               {order.customFields?.carrierDetails && (

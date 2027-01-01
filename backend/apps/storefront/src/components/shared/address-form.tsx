@@ -5,54 +5,33 @@ import { useForm, Controller } from "react-hook-form";
 import { Spinner } from "@/design-system/icons";
 import { CountrySelect } from "@/components/shared/country-select";
 import { useT } from "@/lib/i18n/provider";
-
-interface Country {
-  id: string;
-  code: string;
-  name: string;
-}
-
-interface AddressFormData {
-  fullName: string;
-  streetLine1: string;
-  streetLine2?: string;
-  city: string;
-  province: string;
-  postalCode: string;
-  countryCode: string;
-  phoneNumber: string;
-  company?: string;
-}
-
-interface CustomerAddress {
-  id: string;
-  fullName?: string | null;
-  company?: string | null;
-  streetLine1: string;
-  streetLine2?: string | null;
-  city?: string | null;
-  province?: string | null;
-  postalCode?: string | null;
-  country: { id: string; code: string; name: string };
-  phoneNumber?: string | null;
-  defaultShippingAddress?: boolean | null;
-  defaultBillingAddress?: boolean | null;
-}
+import type { AddressInput, SavedAddress } from "@/lib/utils";
 
 interface AddressFormProps {
-  countries: Country[];
-  address?: CustomerAddress;
-  onSubmit: (data: AddressFormData & { id?: string }) => Promise<void>;
-  onCancel: () => void;
+  countries: Array<{ id: string; code: string; name: string }>;
+  /** The saved address to edit; leave out for a new one. */
+  address?: SavedAddress;
+  /** Starting values of a new address. */
+  defaultValues?: Partial<AddressInput>;
+  onSubmit: (data: AddressInput) => Promise<void>;
+  /** Leave out to hide the cancel button. */
+  onCancel?: () => void;
   isSubmitting: boolean;
+  submitLabel?: string;
 }
 
+/**
+ * The address form of the address book and the checkout. Everything an order needs to be shipped is
+ * required; the server actions check the same rules (isAddressInputComplete in lib/utils/address).
+ */
 export function AddressForm({
   countries,
   address,
+  defaultValues,
   onSubmit,
   onCancel,
   isSubmitting,
+  submitLabel,
 }: AddressFormProps) {
   const t = useT();
   const {
@@ -60,7 +39,7 @@ export function AddressForm({
     handleSubmit,
     formState: { errors },
     control,
-  } = useForm<AddressFormData>({
+  } = useForm<AddressInput>({
     defaultValues: address
       ? {
           fullName: address.fullName || "",
@@ -73,24 +52,24 @@ export function AddressForm({
           countryCode: address.country.code,
           phoneNumber: address.phoneNumber || "",
         }
-      : {
-          countryCode: countries[0]?.code || "US",
-        },
+      : { countryCode: countries[0]?.code || "", ...defaultValues },
   });
 
-  const handleFormSubmit = async (data: AddressFormData) => {
-    await onSubmit(address ? { ...data, id: address.id } : data);
-  };
+  /** Required, and not just spaces. */
+  const required = (message: string) => ({
+    validate: (value?: string) => !!value?.trim() || message,
+  });
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)}>
+    <form onSubmit={handleSubmit(onSubmit)}>
       <FieldGroup className="my-6">
         <div className="grid grid-cols-2 gap-4">
           <Field className="col-span-2">
             <FieldLabel htmlFor="fullName">{t.address.fullName} *</FieldLabel>
             <Input
               id="fullName"
-              {...register("fullName", { required: t.address.fullNameRequired })}
+              aria-invalid={!!errors.fullName}
+              {...register("fullName", required(t.address.fullNameRequired))}
               disabled={isSubmitting}
             />
             <FieldError>{errors.fullName?.message}</FieldError>
@@ -105,7 +84,8 @@ export function AddressForm({
             <FieldLabel htmlFor="streetLine1">{t.address.streetLine1} *</FieldLabel>
             <Input
               id="streetLine1"
-              {...register("streetLine1", { required: t.address.streetRequired })}
+              aria-invalid={!!errors.streetLine1}
+              {...register("streetLine1", required(t.address.streetRequired))}
               disabled={isSubmitting}
             />
             <FieldError>{errors.streetLine1?.message}</FieldError>
@@ -120,19 +100,16 @@ export function AddressForm({
             <FieldLabel htmlFor="city">{t.address.city} *</FieldLabel>
             <Input
               id="city"
-              {...register("city", { required: t.address.cityRequired })}
+              aria-invalid={!!errors.city}
+              {...register("city", required(t.address.cityRequired))}
               disabled={isSubmitting}
             />
             <FieldError>{errors.city?.message}</FieldError>
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="province">{t.address.province} *</FieldLabel>
-            <Input
-              id="province"
-              {...register("province", { required: t.address.provinceRequired })}
-              disabled={isSubmitting}
-            />
+            <FieldLabel htmlFor="province">{t.address.province}</FieldLabel>
+            <Input id="province" {...register("province")} disabled={isSubmitting} />
             <FieldError>{errors.province?.message}</FieldError>
           </Field>
 
@@ -140,7 +117,8 @@ export function AddressForm({
             <FieldLabel htmlFor="postalCode">{t.address.postalCode} *</FieldLabel>
             <Input
               id="postalCode"
-              {...register("postalCode", { required: t.address.postalCodeRequired })}
+              aria-invalid={!!errors.postalCode}
+              {...register("postalCode", required(t.address.postalCodeRequired))}
               disabled={isSubmitting}
             />
             <FieldError>{errors.postalCode?.message}</FieldError>
@@ -151,7 +129,7 @@ export function AddressForm({
             <Controller
               name="countryCode"
               control={control}
-              rules={{ required: t.address.countryRequired }}
+              rules={required(t.address.countryRequired)}
               render={({ field }) => (
                 <CountrySelect
                   countries={countries}
@@ -169,7 +147,8 @@ export function AddressForm({
             <Input
               id="phoneNumber"
               type="tel"
-              {...register("phoneNumber", { required: t.address.phoneRequired })}
+              aria-invalid={!!errors.phoneNumber}
+              {...register("phoneNumber", required(t.address.phoneRequired))}
               disabled={isSubmitting}
             />
             <FieldError>{errors.phoneNumber?.message}</FieldError>
@@ -178,12 +157,14 @@ export function AddressForm({
       </FieldGroup>
 
       <div className="flex gap-3 justify-end">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-          {t.common.cancel}
-        </Button>
+        {onCancel && (
+          <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+            {t.common.cancel}
+          </Button>
+        )}
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting && <Spinner className="mr-2 h-4 w-4 animate-spin" />}
-          {address ? t.address.update : t.address.save}
+          {submitLabel ?? (address ? t.address.update : t.address.save)}
         </Button>
       </div>
     </form>
