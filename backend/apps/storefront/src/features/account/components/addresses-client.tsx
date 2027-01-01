@@ -184,10 +184,10 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
             <Card key={address.id}>
               <CardHeader>
                 <div className="flex items-start justify-between">
-                  <div className="space-y-1 flex-1">
+                  <div className="min-w-0 flex-1 space-y-1 wrap-anywhere">
                     <CardTitle className="text-lg">{address.fullName}</CardTitle>
                     {(address.defaultShippingAddress || address.defaultBillingAddress) && (
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         {address.defaultShippingAddress && (
                           <Badge variant="secondary">{t.defaultShipping}</Badge>
                         )}
@@ -242,7 +242,7 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-sm text-muted-foreground space-y-1">
+                <div className="text-sm text-muted-foreground space-y-1 wrap-anywhere">
                   {address.company && <p>{address.company}</p>}
                   <p>
                     {address.streetLine1}

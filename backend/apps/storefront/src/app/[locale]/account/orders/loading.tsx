@@ -1,53 +1,27 @@
 import { getT } from "@/lib/i18n/server";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Skeleton,
-} from "@/design-system";
+import { Skeleton } from "@/design-system";
 
+/** Same shape as the orders page: cards on narrow screens, table rows where its columns fit. */
 export default async function OrdersLoading() {
   const t = (await getT()).account.orders;
   return (
     <div>
-      <h1 className="display text-2xl mb-6">{t.title}</h1>
+      <h1 className="display mb-6 text-2xl">{t.title}</h1>
 
-      <div className="border rounded-lg">
-        <Table>
-          <TableHeader className="bg-muted">
-            <TableRow>
-              <TableHead>{t.orderNumber}</TableHead>
-              <TableHead>{t.date}</TableHead>
-              <TableHead>{t.status}</TableHead>
-              <TableHead>{t.items}</TableHead>
-              <TableHead className="text-right">{t.total}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {Array.from({ length: 5 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell>
-                  <Skeleton className="h-9 w-32" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-4 w-24" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-6 w-20" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-4 w-16" />
-                </TableCell>
-                <TableCell className="text-right">
-                  <Skeleton className="h-4 w-20 ml-auto" />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <div aria-hidden className="@container">
+        <Skeleton className="h-10 w-full @max-4xl:hidden" />
+        <div className="space-y-3 @4xl:space-y-0">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div
+              key={i}
+              className="flex h-[10.75rem] flex-col justify-between rounded-xl bg-card p-4 @min-[25rem]:h-[7.5rem] @4xl:h-14 @4xl:flex-row @4xl:items-center @4xl:rounded-none @4xl:border-b @4xl:bg-transparent @4xl:px-2 @4xl:py-0"
+            >
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-9 w-full @4xl:w-36" />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

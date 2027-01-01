@@ -36,7 +36,7 @@ export default function OrderSummary() {
                     />
                   </div>
                 )}
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 wrap-anywhere">
                   <p className="text-sm font-medium line-clamp-2">
                     {line.productVariant.product.name}
                   </p>

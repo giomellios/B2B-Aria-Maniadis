@@ -129,7 +129,7 @@ async function LastOrder() {
         >
           {order.code}
         </Link>
-        <OrderStatusBadge state={order.state} />
+        <OrderStatusBadge order={order} />
       </div>
       <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-3 sm:gap-x-12">
         <div>
@@ -150,14 +150,7 @@ async function LastOrder() {
         </div>
       </dl>
       <div className="mt-auto flex flex-wrap gap-2 pt-6">
-        <ReorderButton
-          variant="default"
-          lines={order.lines.map((line) => ({
-            variantId: line.productVariant.id,
-            quantity: line.quantity,
-            comment: line.customFields?.comment,
-          }))}
-        />
+        <ReorderButton variant="default" orderCode={order.code} />
         <Button variant="outline" size="sm" className="bg-background" asChild>
           <Link href={href}>{account.viewOrder}</Link>
         </Button>
