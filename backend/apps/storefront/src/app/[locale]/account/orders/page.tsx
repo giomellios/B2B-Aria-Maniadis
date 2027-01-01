@@ -32,6 +32,22 @@ import { Link } from "@/lib/i18n/navigation";
 
 const ITEMS_PER_PAGE = 10;
 
+/** Cells of an order row: table cells from @4xl, a card with two columns on narrower screens. */
+const orderRow = {
+  row: "@4xl:h-14 @max-4xl:grid @max-4xl:grid-cols-[minmax(0,1fr)_auto] @max-4xl:items-center @max-4xl:gap-x-3 @max-4xl:gap-y-1 @max-4xl:rounded-xl @max-4xl:border-0 @max-4xl:bg-card @max-4xl:p-4 @max-4xl:hover:bg-card",
+  code: "@max-4xl:p-0 @max-4xl:text-base",
+  date: "tabular-nums @max-4xl:col-start-1 @max-4xl:row-start-2 @max-4xl:p-0 @max-4xl:text-muted-foreground",
+  status:
+    "@max-4xl:col-start-1 @max-4xl:row-start-3 @max-4xl:mt-3 @max-4xl:p-0 @max-[25rem]:col-span-2",
+  items:
+    "text-right tabular-nums @max-4xl:col-start-2 @max-4xl:row-start-2 @max-4xl:p-0 @max-4xl:text-muted-foreground",
+  total:
+    "text-right font-semibold tabular-nums @max-4xl:col-start-2 @max-4xl:row-start-1 @max-4xl:p-0 @max-4xl:text-base",
+  // Under the status where both don't fit side by side ("Πληρωμή κατά την παράδοση" is long)
+  action:
+    "text-right @max-4xl:col-start-2 @max-4xl:row-start-3 @max-4xl:mt-3 @max-4xl:p-0 @max-[25rem]:col-span-2 @max-[25rem]:col-start-1 @max-[25rem]:row-start-4",
+};
+
 export default async function OrdersPage(props: PageProps<"/[locale]/account/orders">) {
   await connection();
   const searchParams = await props.searchParams;
@@ -71,76 +87,76 @@ export default async function OrdersPage(props: PageProps<"/[locale]/account/ord
         </div>
       ) : (
         <>
-          <Table>
-            <TableHeader>
-              <TableRow className="border-b-0 hover:bg-transparent">
-                <TableHead className="text-sm font-normal text-muted-foreground">
-                  {t.orderNumber}
-                </TableHead>
-                <TableHead className="text-sm font-normal text-muted-foreground">
-                  {t.date}
-                </TableHead>
-                <TableHead className="text-sm font-normal text-muted-foreground">
-                  {t.status}
-                </TableHead>
-                <TableHead className="text-right text-sm font-normal text-muted-foreground">
-                  {t.items}
-                </TableHead>
-                <TableHead className="text-right text-sm font-normal text-muted-foreground">
-                  {t.total}
-                </TableHead>
-                <TableHead className="w-0">
-                  <span className="sr-only">{t.again}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {orders.map((order) => {
-                const pieces = order.lines.reduce((sum, line) => sum + line.quantity, 0);
-                return (
-                  <TableRow key={order.id} className="h-14">
-                    <TableCell>
-                      <Link
-                        href={`/account/orders/${order.code}`}
-                        className="font-medium tabular-nums hover:underline hover:decoration-gold hover:decoration-2 hover:underline-offset-4"
-                      >
-                        {order.code}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="tabular-nums">
-                      {formatDate(order.orderPlacedAt ?? order.createdAt, "short", locale)}
-                    </TableCell>
-                    <TableCell>
-                      <OrderStatusBadge state={order.state} />
-                      {order.tracking && (
-                        <div>
-                          <OrderTrackingLink tracking={order.tracking} />
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {t.pieces(pieces)}
-                      <span className="block text-sm text-muted-foreground">
-                        {t.lines(order.lines.length)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">
-                      <Price value={order.totalWithTax} currencyCode={order.currencyCode} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <ReorderButton
-                        lines={order.lines.map((line) => ({
-                          variantId: line.productVariant.id,
-                          quantity: line.quantity,
-                          comment: line.customFields?.comment,
-                        }))}
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          {/* One set of rows for every width: a table where its columns fit, cards below that. */}
+          <div className="@container">
+            <Table className="@max-4xl:block">
+              <TableHeader className="@max-4xl:hidden">
+                <TableRow className="border-b-0 hover:bg-transparent">
+                  <TableHead className="text-sm font-normal text-muted-foreground">
+                    {t.orderNumber}
+                  </TableHead>
+                  <TableHead className="text-sm font-normal text-muted-foreground">
+                    {t.date}
+                  </TableHead>
+                  <TableHead className="text-sm font-normal text-muted-foreground">
+                    {t.status}
+                  </TableHead>
+                  <TableHead className="text-right text-sm font-normal text-muted-foreground">
+                    {t.items}
+                  </TableHead>
+                  <TableHead className="text-right text-sm font-normal text-muted-foreground">
+                    {t.total}
+                  </TableHead>
+                  <TableHead className="w-0">
+                    <span className="sr-only">{t.again}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="@max-4xl:block @max-4xl:space-y-3">
+                {orders.map((order) => {
+                  const pieces = order.lines.reduce((sum, line) => sum + line.quantity, 0);
+                  return (
+                    <TableRow key={order.id} className={orderRow.row}>
+                      <TableCell className={orderRow.code}>
+                        <Link
+                          href={`/account/orders/${order.code}`}
+                          className="font-medium tabular-nums hover:underline hover:decoration-gold hover:decoration-2 hover:underline-offset-4"
+                        >
+                          {order.code}
+                        </Link>
+                      </TableCell>
+                      <TableCell className={orderRow.date}>
+                        {formatDate(order.orderPlacedAt ?? order.createdAt, "short", locale)}
+                      </TableCell>
+                      <TableCell className={orderRow.status}>
+                        <OrderStatusBadge order={order} />
+                        {order.tracking && (
+                          <div>
+                            <OrderTrackingLink tracking={order.tracking} />
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className={orderRow.items}>
+                        {t.pieces(pieces)}
+                        <span className="text-sm text-muted-foreground @max-4xl:before:content-['_·_'] @4xl:block">
+                          {t.lines(order.lines.length)}
+                        </span>
+                      </TableCell>
+                      <TableCell className={orderRow.total}>
+                        <Price value={order.totalWithTax} currencyCode={order.currencyCode} />
+                      </TableCell>
+                      <TableCell className={orderRow.action}>
+                        <ReorderButton
+                          orderCode={order.code}
+                          className="@max-4xl:h-10 @max-4xl:bg-background @max-[25rem]:w-full"
+                        />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
 
           {totalPages > 1 && (
             <div className="mt-6">

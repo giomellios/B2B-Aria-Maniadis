@@ -5,7 +5,7 @@ export interface CsvRow {
   name: string;
   color: string;
   characteristic: string;
-  priceWithTax: number;
+  netPrice: number;
   quantity: number;
 }
 

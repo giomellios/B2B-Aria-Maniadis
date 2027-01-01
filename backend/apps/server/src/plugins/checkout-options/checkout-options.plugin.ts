@@ -7,6 +7,7 @@ import {
   bankTransferPaymentHandler,
   cashOnDeliveryPaymentHandler,
 } from "./config/payment-handlers";
+import { netFlatRateShippingCalculator } from "./config/shipping-calculator";
 import { MAX_CARRIER_DETAILS_LENGTH } from "./constants";
 import { CheckoutOptionsSeedService } from "./services/checkout-options-seed.service";
 import "./types";
@@ -16,6 +17,8 @@ import "./types";
  *
  * - Shipping: ΕΛΤΑ, SPEEDEX and "Μεταφορική" (the customer's own transport company, typed into
  *   Order.customFields.carrierDetails; required when ShippingMethod.customFields.requiresCarrierDetails).
+ *   Delivery prices are entered without VAT and taxed at the products' rate
+ *   (netFlatRateShippingCalculator).
  * - Payment: bank deposit and cash on delivery, both settled by the admin in the Dashboard.
  * - Tracking: the admin types the tracking number on the order (Order.customFields.trackingNumber,
  *   admin-only) and sets each shipping method's tracking page (ShippingMethod.customFields.trackingUrl,
@@ -36,6 +39,7 @@ import "./types";
       cashOnDeliveryPaymentHandler
     );
     config.orderOptions.process.push(carrierDetailsOrderProcess);
+    config.shippingOptions.shippingCalculators.push(netFlatRateShippingCalculator);
 
     config.customFields.ShippingMethod.push({
       name: "requiresCarrierDetails",

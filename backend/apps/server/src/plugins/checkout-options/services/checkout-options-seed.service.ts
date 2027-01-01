@@ -1,6 +1,5 @@
 import { Injectable, OnApplicationBootstrap } from "@nestjs/common";
 import {
-  defaultShippingCalculator,
   defaultShippingEligibilityChecker,
   Logger,
   manualFulfillmentHandler,
@@ -18,6 +17,7 @@ import {
   bankTransferPaymentHandler,
   cashOnDeliveryPaymentHandler,
 } from "../config/payment-handlers";
+import { netFlatRateShippingCalculator } from "../config/shipping-calculator";
 import {
   BANK_TRANSFER_CODE,
   CASH_ON_DELIVERY_CODE,
@@ -83,12 +83,8 @@ export class CheckoutOptionsSeedService implements OnApplicationBootstrap {
           arguments: [{ name: "orderMinimum", value: "0" }],
         },
         calculator: {
-          code: defaultShippingCalculator.code,
-          arguments: [
-            { name: "rate", value: "0" },
-            { name: "includesTax", value: "auto" },
-            { name: "taxRate", value: "0" },
-          ],
+          code: netFlatRateShippingCalculator.code,
+          arguments: [{ name: "rate", value: "0" }],
         },
         translations: def.translations,
         customFields: {

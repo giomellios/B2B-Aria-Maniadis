@@ -132,7 +132,7 @@ export default async function ProductDetailPage({
             </>
           )}
           <ChevronRight className="size-3" />
-          <span className="line-clamp-1 text-foreground">{product.name}</span>
+          <span className="line-clamp-1 wrap-anywhere text-foreground">{product.name}</span>
         </nav>
 
         {/* Quantities, comments and selections start empty on every visit, also when the page

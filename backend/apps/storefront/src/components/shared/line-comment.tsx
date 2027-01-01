@@ -12,7 +12,7 @@ export function LineComment({
 }) {
   if (!comment?.trim()) return null;
   return (
-    <p className={cn("whitespace-pre-wrap break-words text-sm text-muted-foreground", className)}>
+    <p className={cn("whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground", className)}>
       <span className="font-medium text-foreground">{label}:</span> {comment}
     </p>
   );

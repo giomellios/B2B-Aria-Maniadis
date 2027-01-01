@@ -4,8 +4,8 @@ import { use, useActionState } from "react";
 import { resetPasswordAction } from "@/features/auth/services/reset-password.actions";
 import {
   Button,
-  Input,
   Label,
+  PasswordInput,
   Card,
   CardContent,
   CardDescription,
@@ -56,10 +56,10 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="password">{t.newPassword}</Label>
-            <Input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
+              autoComplete="new-password"
               placeholder="••••••••"
               required
               disabled={isPending}
@@ -67,10 +67,10 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">{t.confirmPassword}</Label>
-            <Input
+            <PasswordInput
               id="confirmPassword"
               name="confirmPassword"
-              type="password"
+              autoComplete="new-password"
               placeholder="••••••••"
               required
               disabled={isPending}
@@ -78,7 +78,7 @@ export function ResetPasswordForm({ searchParams }: ResetPasswordFormProps) {
           </div>
           {state?.error && <div className="text-sm text-destructive">{state.error}</div>}
         </CardContent>
-        <CardFooter className="flex flex-col space-y-4">
+        <CardFooter className="mt-4 flex flex-col space-y-4">
           <Button type="submit" className="w-full" disabled={isPending}>
             {isPending ? t.reset.submitting : t.reset.submit}
           </Button>
