@@ -1,23 +1,19 @@
+import type { VariablesOf } from "@/lib/api/graphql";
+import type { SearchProductsQuery } from "@/features/catalog/services/queries";
+
 type SearchParams = { [key: string]: string | string[] | undefined };
 
 export interface PriceRange {
-  /** Minor units (cents), tax included. */
+  /** Minor units (cents), without tax, like the prices the shop shows. */
   min?: number;
   max?: number;
 }
 
-export interface SearchInputParams {
-  term?: string;
-  collectionSlug?: string;
-  collectionSlugs?: string[];
-  take: number;
-  skip: number;
-  groupByProduct: boolean;
-  sort: { name?: "ASC" | "DESC"; price?: "ASC" | "DESC" };
-  facetValueFilters?: Array<{ and: string } | { or: string[] }>;
-  inStock?: boolean;
-  priceRange?: PriceRange;
-}
+/**
+ * The Shop API's own input type. Set its fields directly (undefined = not sent): a wrong name then
+ * fails the type-check, which it doesn't inside a conditional spread.
+ */
+export type SearchInputParams = VariablesOf<typeof SearchProductsQuery>["input"];
 
 interface BuildSearchInputOptions {
   searchParams: SearchParams;
@@ -53,11 +49,14 @@ export function encodePriceRange({ min, max }: PriceRange): string {
   return `${min ?? ""}-${max ?? ""}`;
 }
 
+/** Largest number the API accepts (GraphQL Int). */
+const MAX_PRICE = 2_147_483_647;
+
 export function parsePriceRange(value: string | undefined): PriceRange | undefined {
   const match = value?.match(/^(\d*)-(\d*)$/);
   if (!match || (!match[1] && !match[2])) return undefined;
-  const min = match[1] ? Number(match[1]) : undefined;
-  const max = match[2] ? Number(match[2]) : undefined;
+  const min = match[1] ? Math.min(Number(match[1]), MAX_PRICE) : undefined;
+  const max = match[2] ? Math.min(Number(match[2]), MAX_PRICE) : undefined;
   if (min != null && max != null && min > max) return { min: max, max: min };
   return { min, max };
 }
@@ -107,10 +106,10 @@ export function buildSearchInput({
     skip,
     groupByProduct: true,
     sort: sortMapping[sort] || sortMapping["name-asc"],
-    ...(!collectionSlug &&
-      filters.categories.length > 0 && { collectionSlugs: filters.categories }),
-    ...(filters.facetValueFilters.length > 0 && { facetValueFilters: filters.facetValueFilters }),
-    ...(filters.price && { priceRange: filters.price }),
+    collectionSlugs:
+      !collectionSlug && filters.categories.length > 0 ? filters.categories : undefined,
+    facetValueFilters: filters.facetValueFilters.length > 0 ? filters.facetValueFilters : undefined,
+    priceRange: filters.price,
   };
 }
 
@@ -125,9 +124,9 @@ export function buildBaseSearchInput({
 }: BuildSearchInputOptions): Pick<SearchInputParams, "term" | "collectionSlug" | "inStock"> {
   const searchTerm = first(searchParams.q)?.trim();
   return {
-    ...(searchTerm && { term: searchTerm }),
-    ...(collectionSlug && { collectionSlug }),
-    ...(parseSearchFilters(searchParams).inStockOnly && { inStock: true }),
+    term: searchTerm || undefined,
+    collectionSlug: collectionSlug || undefined,
+    inStock: parseSearchFilters(searchParams).inStockOnly || undefined,
   };
 }
 

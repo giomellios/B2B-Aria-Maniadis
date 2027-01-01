@@ -13,7 +13,7 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
 | Admin UI | React Dashboard only (no legacy `AdminUiPlugin`), served by `DashboardPlugin` at `/dashboard`. Vite `api: { host: 'auto', port: 'auto' }`. UI languages include Greek (`el`). |
 | Channels | Single default channel (as far as the code shows). |
 | Assets | Local `static/assets` in dev; Cloudflare R2 via S3 (`configureS3AssetStorage`) outside dev — needs `S3_*` env vars. |
-| Search | `DefaultSearchPlugin` with custom `B2BPostgresSearchStrategy` (partial-SKU `ILIKE`). |
+| Search | `DefaultSearchPlugin` with custom `B2BPostgresSearchStrategy` (partial SKUs, accents and look-alike Greek letters ignored). |
 | Auth | `requireVerification: true`, bearer + cookie tokens, superadmin from `SUPERADMIN_USERNAME/PASSWORD`. Shop login uses `ApprovalAwareNativeAuthenticationStrategy`; the "verify your email" email is disabled. |
 | Customer custom fields | `vatNumber`, `company` (in `vendure-config.ts`, editable by the customer in the storefront profile — intentional) and `approved` (readonly, admin-only, from customer-approval). |
 | Payments / shipping | `checkout-options`: **bank deposit** (`bank-transfer`) and **cash on delivery** (`cash-on-delivery`), both offline handlers that leave the payment *Authorized* (admin settles it in the Dashboard); shipping **ΕΛΤΑ / SPEEDEX / Μεταφορική**. `dummyPaymentHandler` still registered, its method disabled. |
@@ -35,7 +35,7 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
 | `order-notifications` | Dashboard bell alert "Νέα παραγγελία" for placed orders no admin has seen. Internal `Order.adminSeenAt`; Admin API `unseenOrders` / `markOrdersSeen` (ReadOrder). Opening an order marks it seen. |
 | `checkout-options` | Payment handlers (above). `ShippingMethod.requiresCarrierDetails` + `Order.carrierDetails` — "Μεταφορική" asks for the customer's transport company, enforced by an `OrderProcess` on → ArrangingPayment. `CheckoutOptionsSeedService` creates methods on first start. Tracking: admin-only `Order.trackingNumber` + `ShippingMethod.trackingUrl` (`{code}` = number), exposed read-only as Shop API `Order.tracking`. |
 | `facet-comments` | FacetValue custom fields `commentEnabled` / `commentRequired` / `commentLabel` / `commentPlaceholder`. Variants tagged with such a value (directly or via product) ask the customer for a comment, stored in `OrderLine.customFields.comment`. An `OrderInterceptor` refuses Shop API lines missing a required comment. Dashboard block "Σχόλια πελάτη" on order detail. |
-| `search/` | `b2b-search-strategy.ts` (partial-SKU `ILIKE` + `priceRangeWithTax` filter) and `b2b-search.plugin.ts` (`B2BSearchPlugin`, only extends Shop API `SearchInput` with `priceRangeWithTax`). |
+| `search/` | `b2b-search-strategy.ts` (partial SKUs + price filters), `search-text.ts` (normalises the term and the searched columns the same way: case, accents, final ς; for SKUs also Greek letters that look Latin, so a Greek `Α1034` finds `A1034`; tests: `npm test -w server`) and `b2b-search.plugin.ts` (`B2BSearchPlugin`, only extends Shop API `SearchInput` with `priceRange` and `priceRangeWithTax`). The storefront shows net prices, so it filters with `priceRange` (net). Quick order repeats the look-alike mapping in `features/cart/utils/product-code.ts`. |
 
 ## Plugin invariants & traps
 
@@ -84,8 +84,9 @@ for the area you are changing. All `src/…` paths are relative to `backend/apps
   Strings added after 3.5.3 show in English until added to `el.po`.
 - **`search/b2b-search-strategy.ts`** subclasses Vendure's **internal** `PostgresSearchStrategy` via
   `require('@vendure/core/dist/...')` and re-implements the private `applyTermAndFilters` (mirrors
-  3.7.4 + partial-SKU `ILIKE`). On every upgrade, diff it against the new core file and re-test that
-  searching "1034" finds SKU "A1034…".
+  3.7.4 + partial SKUs, normalised text, price filters). On every upgrade, diff it against the new
+  core file and re-test that searching "1034" finds SKU "A1034…", "καπέλο" finds "ΚΑΠΕΛΟ" and a
+  price range works.
 
 ## Upgrade history
 
