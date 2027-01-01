@@ -6,12 +6,11 @@ import { dictionaries } from "@/lib/i18n/dictionaries";
 
 /**
  * Locale of the current route, for Server Components, layouts and generateMetadata.
- * Uses the [locale] root param, so it keeps pages statically renderable. Only the global 404 page
- * has none: it uses the request's locale.
+ * Uses the [locale] root param, so it keeps pages statically renderable.
  */
 export async function getLocale(): Promise<Locale> {
   const value = await rootLocale();
-  return isLocale(value) ? value : getRequestLocale();
+  return isLocale(value) ? value : DEFAULT_LOCALE;
 }
 
 /**
