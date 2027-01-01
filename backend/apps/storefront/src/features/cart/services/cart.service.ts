@@ -1,5 +1,5 @@
 import "server-only";
-import { ForbiddenError, query } from "@/lib/api/client";
+import { isForbiddenError, query } from "@/lib/api/client";
 import { GetActiveOrderQuery } from "@/features/cart/services/queries";
 import { getAuthToken } from "@/lib/api/auth-token";
 import { isConnectionError } from "@/lib/queries/cached";
@@ -25,7 +25,7 @@ export async function getCartItemCount() {
     });
     return orderResult.data.activeOrder?.totalQuantity || 0;
   } catch (error) {
-    if (error instanceof ForbiddenError) {
+    if (isForbiddenError(error)) {
       return 0;
     }
     if (isConnectionError(error)) {

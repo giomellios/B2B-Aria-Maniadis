@@ -3,7 +3,14 @@
 import NextLink from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type MouseEvent } from "react";
-import { LOCALES, localizePath, stripLocale, type Locale } from "@/lib/i18n/config";
+import {
+  LOCALES,
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_MAX_AGE,
+  localizePath,
+  stripLocale,
+  type Locale,
+} from "@/lib/i18n/config";
 import { dictionaries } from "@/lib/i18n/dictionaries";
 import { beginLocaleSwitch, settleLocaleSwitch } from "@/lib/i18n/locale-switch";
 import { useLocale } from "@/lib/i18n/provider";
@@ -11,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * ΕΛ | EN toggle. Links to the same page in the other language (keeping the query string);
- * the proxy then remembers the choice in a cookie.
+ * the language on screen is remembered in a cookie, which the proxy reads for URLs without one.
  *
  * The switch remounts the whole page, so to keep it smooth: the other language is fully
  * prefetched as soon as the visitor shows intent (hover/focus/touch), the pill moves immediately,
@@ -31,6 +38,12 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   // Rendered in the new language: let the entrance-animation suppression wind down.
   useEffect(() => {
     settleLocaleSwitch();
+  }, [locale]);
+
+  // Remember the language on screen. Switching (or going Back) is an in-app navigation that the
+  // proxy can't tell from a background prefetch, so it only saves the language of full page loads.
+  useEffect(() => {
+    document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
   }, [locale]);
 
   // With cacheComponents, Next keeps the page we navigated away from alive in a hidden <Activity>

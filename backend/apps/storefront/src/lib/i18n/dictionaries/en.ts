@@ -807,6 +807,12 @@ export const en = {
     back: "Back to the shop",
   },
 
+  errorPage: {
+    title: "Something went wrong",
+    text: "The page could not load. Please try again in a moment.",
+    retry: "Try again",
+  },
+
   a11y: {
     close: "Close",
     pagination: "Pagination",
