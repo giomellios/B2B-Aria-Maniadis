@@ -14,6 +14,7 @@ import { GetActiveOrderStateQuery } from "@/features/checkout/services/queries";
 import { CreateCustomerAddressMutation } from "@/features/account/server";
 import { revalidatePath, updateTag } from "next/cache";
 import { localeRedirect } from "@/lib/i18n/redirect";
+import { errorText, transitionErrorText } from "@/lib/i18n/error-text";
 import { getRequestT } from "@/lib/i18n/server";
 
 interface AddressInput {
@@ -57,7 +58,7 @@ export async function setShippingAddress(
     if (shipping.__typename !== "Order") {
       return {
         success: false,
-        error: "message" in shipping ? shipping.message : t.checkout.errors.address,
+        error: errorText(shipping, t, t.checkout.errors.tryAgain),
       };
     }
 
@@ -97,7 +98,7 @@ export async function setShippingMethod(
     if (detailsResult.__typename !== "Order") {
       return {
         success: false,
-        error: "message" in detailsResult ? detailsResult.message : t.checkout.errors.delivery,
+        error: errorText(detailsResult, t, t.checkout.errors.tryAgain),
       };
     }
 
@@ -110,7 +111,7 @@ export async function setShippingMethod(
     if (shipping.__typename !== "Order") {
       return {
         success: false,
-        error: "message" in shipping ? shipping.message : t.checkout.errors.delivery,
+        error: errorText(shipping, t, t.checkout.errors.tryAgain),
       };
     }
   } catch (error) {
@@ -157,7 +158,7 @@ export async function placeOrder(paymentMethodCode: string): Promise<CheckoutAct
       if (transitionResult?.__typename === "OrderStateTransitionError") {
         return {
           success: false,
-          error: transitionResult.transitionError || transitionResult.message,
+          error: transitionErrorText(transitionResult.transitionError, t),
         };
       }
     }
@@ -178,8 +179,8 @@ export async function placeOrder(paymentMethodCode: string): Promise<CheckoutAct
       const reason =
         "paymentErrorMessage" in payment && payment.paymentErrorMessage
           ? payment.paymentErrorMessage
-          : payment.message;
-      return { success: false, error: reason || t.checkout.errors.placeOrder };
+          : errorText(payment, t, t.checkout.errors.tryAgain);
+      return { success: false, error: reason };
     }
     orderCode = payment.code;
   } catch (error) {

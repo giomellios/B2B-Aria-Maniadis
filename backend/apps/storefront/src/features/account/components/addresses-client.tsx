@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   Card,
   CardContent,
@@ -103,7 +104,7 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
       router.refresh();
     } catch (error) {
       console.error("Error setting default shipping address:", error);
-      alert(`${t.saveError}: ${error instanceof Error ? error.message : common.unknownError}`);
+      toast.error(t.saveError, { description: common.unexpectedError });
     } finally {
       setSettingDefault(null);
     }
@@ -116,7 +117,7 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
       router.refresh();
     } catch (error) {
       console.error("Error setting default billing address:", error);
-      alert(`${t.saveError}: ${error instanceof Error ? error.message : common.unknownError}`);
+      toast.error(t.saveError, { description: common.unexpectedError });
     } finally {
       setSettingDefault(null);
     }
@@ -133,7 +134,7 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
       setAddressToDelete(null);
     } catch (error) {
       console.error("Error deleting address:", error);
-      alert(`${t.deleteError}: ${error instanceof Error ? error.message : common.unknownError}`);
+      toast.error(t.deleteError, { description: common.unexpectedError });
     } finally {
       setIsDeleting(false);
     }
@@ -152,7 +153,7 @@ export function AddressesClient({ addresses, countries }: AddressesClientProps) 
       setEditingAddress(null);
     } catch (error) {
       console.error("Error saving address:", error);
-      alert(`${t.saveError}: ${error instanceof Error ? error.message : common.unknownError}`);
+      toast.error(t.saveError, { description: common.unexpectedError });
     } finally {
       setIsSubmitting(false);
     }

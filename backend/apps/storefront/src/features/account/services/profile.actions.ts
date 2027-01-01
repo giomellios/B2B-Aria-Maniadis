@@ -7,6 +7,7 @@ import {
   RequestUpdateCustomerEmailAddressMutation,
 } from "@/features/account/services/mutations";
 import { revalidatePath } from "next/cache";
+import { errorText } from "@/lib/i18n/error-text";
 import { getRequestT } from "@/lib/i18n/server";
 
 export async function updatePasswordAction(
@@ -43,7 +44,7 @@ export async function updatePasswordAction(
     const updateResult = result.data.updateCustomerPassword;
 
     if (updateResult.__typename !== "Success") {
-      return { error: updateResult.message };
+      return { error: errorText(updateResult, t) };
     }
 
     return { success: true };
@@ -126,7 +127,7 @@ export async function requestEmailUpdateAction(
     const updateResult = result.data.requestUpdateCustomerEmailAddress;
 
     if (updateResult.__typename !== "Success") {
-      return { error: updateResult.message };
+      return { error: errorText(updateResult, t) };
     }
 
     return { success: true };

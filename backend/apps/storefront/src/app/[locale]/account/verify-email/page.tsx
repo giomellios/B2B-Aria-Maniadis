@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { confirmEmailAddressChange } from "@/features/account/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Button } from "@/design-system";
 import { Link } from "@/lib/i18n/navigation";
+import { errorText } from "@/lib/i18n/error-text";
 import { getT } from "@/lib/i18n/server";
 
 async function VerifyEmailContent({
@@ -76,7 +77,7 @@ async function VerifyEmailContent({
     <Card className="max-w-md mx-auto">
       <CardHeader>
         <CardTitle>{t.failedTitle}</CardTitle>
-        <CardDescription>{updateResult.message || t.failedText}</CardDescription>
+        <CardDescription>{errorText(updateResult, dict, t.failedText)}</CardDescription>
       </CardHeader>
       <CardContent>
         <p className="text-sm text-muted-foreground mb-4">{t.failedHelp}</p>

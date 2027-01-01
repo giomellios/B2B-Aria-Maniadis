@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/design-system";
 import { useT } from "@/lib/i18n/provider";
+import { useUnstickRefresh } from "@/lib/utils/use-unstick-refresh";
 
 interface EditEmailFormProps {
   currentEmail: string;
@@ -20,6 +21,7 @@ interface EditEmailFormProps {
 
 export function EditEmailForm({ currentEmail }: EditEmailFormProps) {
   const [state, formAction, isPending] = useActionState(requestEmailUpdateAction, undefined);
+  useUnstickRefresh(isPending);
   const { account, common } = useT();
   const t = account.profile;
 
@@ -71,7 +73,11 @@ export function EditEmailForm({ currentEmail }: EditEmailFormProps) {
             />
             <p className="text-xs text-muted-foreground">{t.confirmWithPassword}</p>
           </div>
-          {state?.error && <div className="text-sm text-destructive">{state.error}</div>}
+          {state?.error && (
+            <div role="alert" className="text-sm text-destructive">
+              {state.error}
+            </div>
+          )}
           {state?.success && <div className="text-sm text-success">{t.emailSent}</div>}
           <Button type="submit" disabled={isPending}>
             {isPending ? common.sending : t.updateEmail}

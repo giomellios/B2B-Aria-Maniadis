@@ -2,10 +2,9 @@ import Image from "next/image";
 import { Link } from "@/lib/i18n/navigation";
 import { getT } from "@/lib/i18n/server";
 import { Button } from "@/design-system";
-import { Minus, Plus, X } from "@/design-system/icons";
 import { Price } from "@/components/shared/price";
 import { LineComment } from "@/components/shared/line-comment";
-import { removeFromCart, adjustQuantity } from "@/features/cart/services/cart.actions";
+import { CartLineControls } from "@/features/cart/components/cart-line-controls";
 
 import { getOrderLineImagePreview } from "@/lib/utils";
 
@@ -106,60 +105,11 @@ export async function CartItems({ activeOrder }: { activeOrder: ActiveOrder | nu
                 />
               </div>
 
-              <div className="col-start-2 flex items-center gap-1 sm:col-start-auto">
-                <form
-                  action={async () => {
-                    "use server";
-                    await adjustQuantity(line.id, Math.max(1, line.quantity - 1));
-                  }}
-                >
-                  <Button
-                    type="submit"
-                    variant="secondary"
-                    size="icon"
-                    className="size-10"
-                    aria-label={t.product.decrease}
-                    disabled={line.quantity <= 1}
-                  >
-                    <Minus className="size-4" />
-                  </Button>
-                </form>
-                <span className="w-12 text-center text-base font-semibold tabular-nums">
-                  {line.quantity}
-                </span>
-                <form
-                  action={async () => {
-                    "use server";
-                    await adjustQuantity(line.id, line.quantity + 1);
-                  }}
-                >
-                  <Button
-                    type="submit"
-                    variant="secondary"
-                    size="icon"
-                    className="size-10"
-                    aria-label={t.product.increase}
-                  >
-                    <Plus className="size-4" />
-                  </Button>
-                </form>
-                <form
-                  action={async () => {
-                    "use server";
-                    await removeFromCart(line.id);
-                  }}
-                >
-                  <Button
-                    type="submit"
-                    variant="ghost"
-                    size="icon"
-                    className="ml-2 size-10 text-muted-foreground hover:text-destructive"
-                    aria-label={t.cart.remove}
-                  >
-                    <X className="size-5" />
-                  </Button>
-                </form>
-              </div>
+              <CartLineControls
+                lineId={line.id}
+                quantity={line.quantity}
+                name={line.productVariant.name}
+              />
 
               <p className="row-start-1 col-start-3 text-right text-base font-semibold tabular-nums sm:col-start-auto sm:row-start-auto sm:min-w-24">
                 <Price value={line.linePrice} currencyCode={activeOrder.currencyCode} />

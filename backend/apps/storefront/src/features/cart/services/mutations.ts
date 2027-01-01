@@ -23,6 +23,9 @@ export const AddToCartMutation = graphql(`
       ... on InsufficientStockError {
         quantityAvailable
       }
+      ... on OrderLimitError {
+        maxItems
+      }
       ... on ErrorResult {
         errorCode
         message
@@ -40,6 +43,9 @@ export const RemoveFromCartMutation = graphql(`
         code
         totalQuantity
       }
+      ... on OrderInterceptorError {
+        interceptorError
+      }
       ... on ErrorResult {
         errorCode
         message
@@ -56,6 +62,15 @@ export const AdjustCartItemMutation = graphql(`
         id
         code
         totalQuantity
+      }
+      ... on OrderInterceptorError {
+        interceptorError
+      }
+      ... on InsufficientStockError {
+        quantityAvailable
+      }
+      ... on OrderLimitError {
+        maxItems
       }
       ... on ErrorResult {
         errorCode

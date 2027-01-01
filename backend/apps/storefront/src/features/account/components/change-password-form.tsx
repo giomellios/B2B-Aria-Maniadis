@@ -13,9 +13,11 @@ import {
   CardTitle,
 } from "@/design-system";
 import { useT } from "@/lib/i18n/provider";
+import { useUnstickRefresh } from "@/lib/utils/use-unstick-refresh";
 
 export function ChangePasswordForm() {
   const [state, formAction, isPending] = useActionState(updatePasswordAction, undefined);
+  useUnstickRefresh(isPending);
   const { account, auth, common } = useT();
   const t = account.profile;
 
@@ -67,7 +69,11 @@ export function ChangePasswordForm() {
               disabled={isPending}
             />
           </div>
-          {state?.error && <div className="text-sm text-destructive">{state.error}</div>}
+          {state?.error && (
+            <div role="alert" className="text-sm text-destructive">
+              {state.error}
+            </div>
+          )}
           {state?.success && <div className="text-sm text-success">{t.passwordUpdated}</div>}
           <Button type="submit" disabled={isPending}>
             {isPending ? common.updating : t.updatePassword}

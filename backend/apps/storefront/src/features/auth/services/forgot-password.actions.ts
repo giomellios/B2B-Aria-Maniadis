@@ -2,6 +2,7 @@
 
 import { mutate } from "@/lib/api/client";
 import { RequestPasswordResetMutation } from "@/features/auth/services/mutations";
+import { errorText } from "@/lib/i18n/error-text";
 import { getRequestT } from "@/lib/i18n/server";
 
 export async function requestPasswordResetAction(
@@ -23,7 +24,7 @@ export async function requestPasswordResetAction(
     const resetResult = result.data.requestPasswordReset;
 
     if (resetResult?.__typename !== "Success") {
-      return { error: resetResult?.message || t.auth.errors.resetRequestFailed };
+      return { error: errorText(resetResult, t, t.auth.errors.resetRequestFailed) };
     }
 
     return { success: true };

@@ -39,6 +39,36 @@ export const en = {
     required: "required",
   },
 
+  /** By Shop API ErrorCode; see lib/i18n/error-text.ts. */
+  errors: {
+    INVALID_CREDENTIALS_ERROR: "Your current password is not correct.",
+    PASSWORD_VALIDATION_ERROR: "The new password is not accepted. Try a longer one.",
+    MISSING_PASSWORD_ERROR: "Enter a password.",
+    PASSWORD_RESET_TOKEN_INVALID_ERROR:
+      "This reset link is not valid. Request a new one from the sign-in page.",
+    PASSWORD_RESET_TOKEN_EXPIRED_ERROR:
+      "This reset link has expired. Request a new one from the sign-in page.",
+    IDENTIFIER_CHANGE_TOKEN_INVALID_ERROR: "This verification link is not valid.",
+    IDENTIFIER_CHANGE_TOKEN_EXPIRED_ERROR: "This verification link has expired.",
+    EMAIL_ADDRESS_CONFLICT_ERROR: "This email address is not available.",
+    NOT_VERIFIED_ERROR: "Your account has not been approved by the administrator yet.",
+    INSUFFICIENT_STOCK_ERROR: "There is not enough stock.",
+    ORDER_LIMIT_ERROR: "Nothing was changed. An order can have up to {maxItems} pieces in total.",
+    NEGATIVE_QUANTITY_ERROR: "The quantity must be at least 1.",
+    ORDER_MODIFICATION_ERROR:
+      "The order can't be changed while it is being paid. Continue to checkout.",
+    NO_ACTIVE_ORDER_ERROR: "Your cart is empty.",
+    COUPON_CODE_INVALID_ERROR: "This promotion code is not valid.",
+    COUPON_CODE_EXPIRED_ERROR: "This promotion code has expired.",
+    COUPON_CODE_LIMIT_ERROR: "You have already used this promotion code.",
+    COUPON_REMOVED_DURING_CHECKOUT_ERROR:
+      "The promotion code is no longer valid and was removed. Check the new total and try again.",
+    INELIGIBLE_SHIPPING_METHOD_ERROR: "This delivery method is not available for your order.",
+    INELIGIBLE_PAYMENT_METHOD_ERROR: "This payment method is not available for your order.",
+    PAYMENT_FAILED_ERROR: "The payment failed. Try again or choose another method.",
+    PAYMENT_DECLINED_ERROR: "The payment was declined. Choose another payment method.",
+  },
+
   meta: {
     siteDescription:
       "Wholesale bags and hats from Maniadis. Premium accessories for retailers across Greece and Europe.",
@@ -451,6 +481,8 @@ export const en = {
     promoText: "Enter your discount code below",
     promoPlaceholder: "Enter code",
     apply: "Apply",
+    stockLeft: (left: number) => `There is no more stock. The quantity in your cart is ${left}.`,
+    stockGone: "Removed from your cart, because it is now out of stock.",
   },
 
   checkout: {
@@ -514,6 +546,7 @@ export const en = {
       delivery: "Could not set the delivery method",
       placeOrder: "Could not place the order",
       tryAgain: "Please try again. If it keeps failing, contact us.",
+      stock: "There is no longer enough stock of: {names}. Change the quantity in your cart.",
     },
   },
 
