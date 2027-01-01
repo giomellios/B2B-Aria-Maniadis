@@ -25,6 +25,7 @@ import {
   paymentMethodLabel,
   paymentStatusLabel,
   PrintButton,
+  ReorderButton,
 } from "@/features/account";
 import { formatDate } from "@/lib/utils";
 import { Link } from "@/lib/i18n/navigation";
@@ -82,6 +83,7 @@ export default async function OrderDetailPage(props: PageProps<"/[locale]/accoun
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            {!order.active && <ReorderButton orderCode={order.code} />}
             {!order.active && <PrintButton />}
             <OrderStatusBadge order={order} />
           </div>

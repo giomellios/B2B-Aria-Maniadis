@@ -64,13 +64,7 @@ export function EditEmailForm({ currentEmail }: EditEmailFormProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">{t.currentPassword}</Label>
-            <PasswordInput
-              id="password"
-              name="password"
-              placeholder="••••••••"
-              required
-              disabled={isPending}
-            />
+            <PasswordInput id="password" name="password" required disabled={isPending} />
             <p className="text-xs text-muted-foreground">{t.confirmWithPassword}</p>
           </div>
           {state?.error && (

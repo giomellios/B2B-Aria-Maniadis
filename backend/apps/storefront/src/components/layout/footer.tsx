@@ -123,9 +123,11 @@ export async function Footer() {
           <address className="not-italic lg:col-span-3">
             <h2 className={groupTitle}>{t.footer.contact}</h2>
             <p className="mt-3 text-base">
-              Ελ. Βενιζέλου 129
-              <br />
-              Γάζι, Ηράκλειο
+              {t.contact.addressValue.slice(0, 2).map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
             </p>
             <p className="mt-4 text-base tabular-nums">
               {PHONES.map((phone) => (

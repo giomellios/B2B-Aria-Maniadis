@@ -61,7 +61,9 @@ export function ForgotPasswordForm() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{t.forgot.checkEmail}</CardTitle>
+          <CardTitle>
+            <h1>{t.forgot.checkEmail}</h1>
+          </CardTitle>
           <CardDescription>{t.forgot.checkEmailText}</CardDescription>
         </CardHeader>
         <CardFooter>
@@ -78,7 +80,9 @@ export function ForgotPasswordForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t.forgot.title}</CardTitle>
+        <CardTitle>
+          <h1>{t.forgot.title}</h1>
+        </CardTitle>
         <CardDescription>{t.forgot.text}</CardDescription>
       </CardHeader>
       <Form {...form}>

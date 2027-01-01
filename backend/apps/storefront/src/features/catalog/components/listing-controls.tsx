@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { Button } from "@/design-system";
 import { GridFour, GridNine } from "@/design-system/icons";
 import { GRID_OPTIONS, PER_PAGE_OPTIONS } from "@/features/catalog/utils/search-helpers";
 import { useT } from "@/lib/i18n/provider";
@@ -76,6 +77,18 @@ export function ListingViewControls({ perPage, grid }: { perPage: number; grid: 
         })}
       </div>
     </div>
+  );
+}
+
+/** Back to the start of the list, for a page number past its end. Keeps the search and filters. */
+export function FirstPageLink() {
+  const t = useT().catalog;
+  const hrefWith = useHrefWith();
+
+  return (
+    <Button className="mt-4" asChild>
+      <Link href={hrefWith({ page: null, more: null })}>{t.firstPage}</Link>
+    </Button>
   );
 }
 

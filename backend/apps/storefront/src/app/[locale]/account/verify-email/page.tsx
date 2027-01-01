@@ -20,7 +20,9 @@ async function VerifyEmailContent({
     return (
       <Card className="max-w-md mx-auto">
         <CardHeader>
-          <CardTitle>{t.invalidTitle}</CardTitle>
+          <CardTitle>
+            <h1>{t.invalidTitle}</h1>
+          </CardTitle>
           <CardDescription>{t.invalidText}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -47,7 +49,9 @@ async function VerifyEmailContent({
     return (
       <Card className="max-w-md mx-auto">
         <CardHeader>
-          <CardTitle>{t.errorTitle}</CardTitle>
+          <CardTitle>
+            <h1>{t.errorTitle}</h1>
+          </CardTitle>
           <CardDescription>{t.errorText}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -64,7 +68,9 @@ async function VerifyEmailContent({
     return (
       <Card className="max-w-md mx-auto">
         <CardHeader>
-          <CardTitle>{t.successTitle}</CardTitle>
+          <CardTitle>
+            <h1>{t.successTitle}</h1>
+          </CardTitle>
           <CardDescription>{t.successText}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -80,7 +86,9 @@ async function VerifyEmailContent({
   return (
     <Card className="max-w-md mx-auto">
       <CardHeader>
-        <CardTitle>{t.failedTitle}</CardTitle>
+        <CardTitle>
+          <h1>{t.failedTitle}</h1>
+        </CardTitle>
         <CardDescription>{errorText(updateResult, dict, t.failedText)}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -98,7 +106,9 @@ async function VerifyingCard() {
   return (
     <Card className="max-w-md mx-auto">
       <CardHeader>
-        <CardTitle>{t.verifying}</CardTitle>
+        <CardTitle>
+          <h1>{t.verifying}</h1>
+        </CardTitle>
         <CardDescription>{t.verifyingText}</CardDescription>
       </CardHeader>
     </Card>

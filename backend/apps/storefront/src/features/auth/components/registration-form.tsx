@@ -422,7 +422,6 @@ export function RegistrationForm({ redirectTo, initial }: RegistrationFormProps)
                       <FormControl>
                         <PasswordInput
                           autoComplete="new-password"
-                          placeholder="••••••••"
                           disabled={isPending}
                           {...field}
                         />
@@ -440,7 +439,6 @@ export function RegistrationForm({ redirectTo, initial }: RegistrationFormProps)
                       <FormControl>
                         <PasswordInput
                           autoComplete="new-password"
-                          placeholder="••••••••"
                           disabled={isPending}
                           {...field}
                         />
